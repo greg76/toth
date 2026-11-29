@@ -26,6 +26,20 @@ class SqlCategoryTests(unittest.TestCase):
             'SELECT name_id FROM names WHERE ' + charts.CATEGORY_FILTERS[title]
         )}
 
+    def test_new_entries_require_a_single_row_in_the_latest_snapshot(self):
+        for name, history in (
+            ('absent', [('20261108', 1000)]),
+            ('returning', [('20261108', 900), ('20261122', 1200)]),
+            ('previous_zero', [('20261115', 0), ('20261122', 800)]),
+            ('new', [('20261122', 700)]),
+        ):
+            name_id = self.package(name, None)
+            self.db.executemany('INSERT INTO counts VALUES (?, ?, ?, ?)',
+                                [(date, 0, name_id, count) for date, count in history])
+
+        rows = self.db.execute(charts.QUERY_NEW_ENTRIES).fetchall()
+        self.assertEqual([row[:3] for row in rows], [('20261122', 'new', 700)])
+
     def test_gainers_merge_versions_per_snapshot_and_keep_kinds_and_taps_separate(self):
         for name, kind, previous, current in (
             ('tool', 0, 1000, 1100), ('tool@latest', 0, 500, 1000),

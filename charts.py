@@ -72,25 +72,16 @@ ORDER BY date, name
 """
 
 
-QUERY_NEW_ENTRIES = """
-WITH ranked AS (
-    SELECT
-        counts.name_id,
-        names.name,
-        names.kind_id,
-        counts.date,
-        counts.count,
-        ROW_NUMBER() OVER (PARTITION BY counts.name_id ORDER BY counts.date DESC) AS rn,
-        MAX(CASE WHEN counts.count <> 0 THEN 1 ELSE 0 END)
-            OVER (PARTITION BY counts.name_id ORDER BY counts.date ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING)
-            AS had_previous_event
-    FROM counts
-    JOIN names ON names.name_id = counts.name_id
-)
-SELECT date, name || CASE WHEN EXISTS (
-    SELECT 1 FROM names n WHERE n.name = ranked.name AND n.kind_id <> ranked.kind_id
-) THEN CASE kind_id WHEN 0 THEN ' (formula)' ELSE ' (cask)' END ELSE '' END AS name,
-count, CAST(name_id AS TEXT) AS package_ids FROM ranked WHERE rn = 1 AND COALESCE(had_previous_event, 0) = 0 ORDER BY count DESC LIMIT 10;
+QUERY_NEW_ENTRIES = f"""
+SELECT counts.date, names.name || CASE WHEN EXISTS (
+    SELECT 1 FROM names other WHERE other.name = names.name AND other.kind_id <> names.kind_id
+) THEN CASE names.kind_id WHEN 0 THEN ' (formula)' ELSE ' (cask)' END ELSE '' END AS name,
+    counts.count, CAST(counts.name_id AS TEXT) AS package_ids
+FROM counts JOIN names ON names.name_id = counts.name_id
+GROUP BY counts.name_id
+HAVING COUNT(*) = 1 AND MAX(counts.date) = ({QUERY_LATEST_DATE})
+ORDER BY counts.count DESC, names.kind_id, names.name
+LIMIT 10;
 """
 
 QUERY_GAINERS = """
@@ -366,7 +357,7 @@ CLOUD_CLI_PACKAGES = {
     "upcloudltd/tap/upcloud-cli": "UpCloud",
     "exoscale/tap/exoscale-cli": "Exoscale",
     "karanocave/koocli/koocli": "Huawei Cloud",
-    "cloudflare-wrangler": "Cloudflare Developer Platform",
+    "wrangler": "Cloudflare Developer Platform",
     "railway": "Railway",
     "vercel": "Vercel",
     "heroku": "Heroku",
@@ -382,6 +373,8 @@ CLOUD_CLI_ALIASES = {
     "tencentcloud/tccli/tccli-intl-en": "tencentcloud/tccli/tccli",
     "vultr/vultr-cli/vultr-cli": "vultr-cli",
     "exoscale/tap/exo": "exoscale/tap/exoscale-cli",
+    "cloudflare-wrangler": "wrangler",
+    "cloudflare-wrangler2": "wrangler",
     "heroku/brew/heroku": "heroku",
     "upsun/tap/platformsh-cli": "upsun/tap/upsun-cli",
 }
@@ -519,7 +512,7 @@ def get_chart_data() -> list[ChartData]:
             title="New entries",
             chart_type=ChartType.BAR,
             df=pd.read_sql_query(QUERY_NEW_ENTRIES, conn),
-            description="New packages last week by no of installs.",
+            description="Packages whose first recorded install count is in the latest snapshot, ranked by installs.",
         )
     )
 
