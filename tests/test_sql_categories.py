@@ -133,6 +133,7 @@ class SqlCategoryTests(unittest.TestCase):
         selected = {
             self.package('warp', 'Rust-based terminal', kind=1),
             self.package('cmux', 'Ghostty-based terminal with vertical tabs', kind=1),
+            self.package('rex-app', 'Terminal multiplexer with persistent sessions', kind=1),
             self.package('ghostty', 'Terminal emulator', kind=1),
         }
         self.package('vte3', 'Terminal emulator widget used by GNOME terminal')

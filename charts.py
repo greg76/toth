@@ -434,7 +434,7 @@ CATEGORY_FILTERS = {
         OR name IN ('biome', 'eslint', 'flake8')
     """,
     "Terminal emulators": r"""
-        (description REGEXP '(?i)terminal emulator' OR name IN ('warp', 'cmux'))
+        (description REGEXP '(?i)terminal emulator' OR name IN ('warp', 'cmux', 'rex-app'))
         AND name <> 'vte3'
     """,
     "Command-line shells": r"""
