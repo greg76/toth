@@ -7,137 +7,100 @@
   <title>Top of The Hops — Trending Homebrew packages</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
 
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&amp;family=Inter:wght@400;500;600&amp;display=swap">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
   <style>
     :root {
-      --ink: #171914;
-      --muted: #6d7066;
-      --paper: #f4f1e8;
-      --card: #fbfaf5;
-      --hop: #4f7c45;
-      --hop-dark: #31552e;
-      --hop-light: #dce7d7;
-      --border: #dedbd0;
-      --hero-copy-gap: 24px;
-      --section-gap: 28px;
+      color-scheme: light;
+      --ink: #181818;
+      --muted: #585858;
+      --paper: #fafafa;
+      --accent: #c32c17;
+      --rule: #222;
+      --grid-line: #e8e8e6;
+      --sans: "Inter", sans-serif;
+      --mono: "IBM Plex Mono", monospace;
+      --gutter: 1.25rem;
+      --divider-gap: 3.5rem;
     }
 
     * {
       box-sizing: border-box;
     }
 
-    html {
-      scroll-behavior: smooth;
-    }
-
     body {
-      margin: 0;
+      max-width: 80rem;
+      margin: 0 auto;
+      padding: 0 clamp(1.25rem, 5vw, 4rem);
       background: var(--paper);
       color: var(--ink);
-      font-family:
-        Inter,
-        ui-sans-serif,
-        system-ui,
-        -apple-system,
-        BlinkMacSystemFont,
-        "Segoe UI",
-        sans-serif;
+      font-family: var(--sans);
       line-height: 1.5;
     }
 
-    .container {
-      width: min(1120px, calc(100% - 40px));
-      margin: 0 auto;
+    html {
+      background: var(--paper);
     }
 
     header {
-      padding: 28px 0 var(--hero-copy-gap);
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: start;
+      gap: var(--gutter);
+      padding: 2rem 0 2.5rem;
     }
 
-    .eyebrow {
-      width: fit-content;
-      margin-left: auto;
-      margin-bottom: 20px;
-      padding: 6px 10px;
-      background: var(--hop-light);
-      color: var(--hop-dark);
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 750;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
+    h1, h2, p {
+      margin: 0;
     }
 
     h1 {
-      margin: 0;
-      font-size: clamp(52px, 9vw, 100px);
-      line-height: 0.88;
-      letter-spacing: -0.075em;
-      font-weight: 850;
+      font-size: 1.875rem;
+      font-weight: 500;
+      line-height: 1.2;
+      letter-spacing: -.035em;
     }
 
-    h1 span {
-      color: var(--hop);
-    }
-
-    .hero-copy {
-      max-width: 850px;
-      margin: var(--hero-copy-gap) 0 0;
+    .subtitle {
+      margin-top: .25rem;
       color: var(--muted);
-      font-size: clamp(18px, 2.2vw, 22px);
-      letter-spacing: -0.02em;
+      font-family: var(--mono);
+      line-height: 1.3;
     }
 
-    main {
-      padding-bottom: var(--section-gap);
-    }
-
-    .chart-list {
-      display: grid;
-      gap: var(--section-gap);
-    }
-
-    .chart-card {
-      display: grid;
-      grid-template-columns: minmax(190px, 0.32fr) minmax(0, 1fr);
-      align-items: center;
-      gap: clamp(25px, 5vw, 64px);
-      min-height: 410px;
-      margin: 0;
-      padding: 28px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      box-shadow:
-        0 1px 2px rgba(0, 0, 0, 0.02),
-        0 15px 40px rgba(0, 0, 0, 0.025);
-    }
-
-    .chart-card-copy {
-      align-self: start;
-      padding-top: 5px;
-    }
-
-    .section-number {
-      margin-bottom: 22px;
-      color: var(--border);
-      font-family: Georgia, serif;
-      font-size: 70px;
-      line-height: 0.7;
-    }
-
-    .chart-card h2 {
-      margin: 0;
-      font-size: clamp(22px, 3vw, 32px);
-      line-height: 1.05;
-      letter-spacing: -0.04em;
-    }
-
-    .chart-card .description {
-      margin: 12px 0 0;
+    .intro,
+    .chart-section .description {
       color: var(--muted);
-      font-size: 14px;
+      font-size: .9375rem;
+    }
+
+    .intro {
+      max-width: 45ch;
+    }
+
+    .chart-section {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--gutter);
+      align-items: start;
+      padding: 1.5rem 0 2.5rem;
+      border-top: 1px solid var(--rule);
+    }
+
+    .chart-section h2 {
+      color: var(--accent);
+      font-size: clamp(1.5rem, 3vw, 2rem);
+      font-weight: 600;
+      line-height: 1.15;
+      letter-spacing: -.055em;
+    }
+
+    .chart-section .description {
+      max-width: 45ch;
+      margin-top: .75rem;
     }
 
     .chart-wrapper {
@@ -146,19 +109,16 @@
       min-width: 0;
     }
 
-    .chart-panel { min-width: 0; }
+    .chart-panel { grid-column: span 3; min-width: 0; }
     .chart-legend {
       display: flex;
       flex-wrap: wrap;
-      justify-content: center;
-      gap: 8px 16px;
+      gap: 4px 16px;
       margin-bottom: 12px;
     }
     .scale-note {
-      margin: 0;
-      text-align: center;
       color: var(--muted);
-      font-size: 12px;
+      font-size: .875rem;
     }
     .package-label {
       border: 0;
@@ -170,7 +130,7 @@
       cursor: pointer;
     }
     .package-label:focus-visible, .package-popover a:focus-visible {
-      outline: 2px solid var(--hop);
+      outline: 2px solid var(--accent);
       outline-offset: 2px;
     }
     .legend-dot {
@@ -190,7 +150,7 @@
       text-overflow: ellipsis;
       white-space: nowrap;
       text-align: right;
-      background: var(--card);
+      background: var(--paper);
       pointer-events: auto;
     }
     .package-popover {
@@ -200,10 +160,8 @@
       max-height: min(360px, 60vh);
       overflow-y: auto;
       padding: 16px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      box-shadow: 0 8px 28px #17191426;
+      background: var(--paper);
+      border: 1px solid var(--rule);
       font-size: 13px;
       overflow-wrap: anywhere;
       pointer-events: auto;
@@ -211,65 +169,56 @@
     .package-popover h3 { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0; font-size: 15px; }
     .package-kind {
       padding: 2px 6px;
-      border: 1px solid var(--border);
-      border-radius: 5px;
+      border: 1px solid var(--grid-line);
       color: var(--muted);
+      font-family: var(--mono);
       font-size: 10px;
       font-weight: 500;
       line-height: 1.3;
     }
     .package-popover p { margin: 5px 0 0; color: var(--muted); }
-    .package-popover a { color: var(--hop-dark); }
+    .package-popover a { color: var(--accent); text-underline-offset: .17em; }
 
     .loading,
     .error {
-      margin: 0;
-      padding: 40px;
+      padding: 1.5rem 0;
+      border-top: 1px solid var(--rule);
       color: var(--muted);
-      text-align: center;
-      border: 1px dashed var(--border);
-      border-radius: 18px;
     }
 
     .error {
-      color: var(--hop-dark);
+      color: var(--accent);
     }
 
     footer {
-      padding: var(--section-gap) 0;
-      border-top: 1px solid var(--border);
-      color: var(--muted);
-      font-size: 12px;
-    }
-
-    .footer-inner {
       display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
-      gap: var(--section-gap);
-    }
-
-    footer strong {
-      color: var(--ink);
+      gap: .75rem var(--gutter);
+      margin: var(--divider-gap) 0 2rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--rule);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: .875rem;
     }
 
     .github-link {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      color: var(--muted);
+      gap: .375rem;
+      color: var(--ink);
       text-decoration: none;
-      transition: color 160ms ease;
     }
 
-    .github-link:hover,
-    .github-link:focus-visible {
-      color: var(--hop-dark);
+    .github-link:hover {
+      text-decoration: underline;
+      text-underline-offset: .17em;
     }
 
     .github-link:focus-visible {
-      outline: 2px solid var(--hop);
-      outline-offset: 3px;
-      border-radius: 2px;
+      outline: 2px solid var(--accent);
+      outline-offset: 5px;
     }
 
     .github-link svg {
@@ -278,34 +227,38 @@
       fill: currentColor;
     }
 
-    @media (max-width: 760px) {
-      .container {
-        width: min(100% - 28px, 1120px);
+    @media (max-width: 48rem) {
+      .chart-section {
+        grid-template-columns: minmax(0, 1fr);
+        padding-bottom: 2rem;
       }
 
-      .chart-card {
-        grid-template-columns: 1fr;
-        gap: 28px;
-        min-height: 0;
-        padding: 20px;
-        border-radius: 14px;
-      }
-
-      .chart-card-copy {
-        padding-top: 0;
-      }
-
-      .section-number {
-        margin-bottom: 16px;
-        font-size: 52px;
+      .chart-panel {
+        grid-column: auto;
       }
 
       .chart-wrapper {
         height: 300px;
       }
+    }
 
-      .footer-inner {
-        flex-direction: column;
+    @media (max-width: 32rem) {
+      :root {
+        --divider-gap: 2rem;
+      }
+
+      header {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 1rem;
+        padding: 1.5rem 0 var(--divider-gap);
+      }
+
+      h1 {
+        font-size: 1.625rem;
+      }
+
+      .subtitle {
+        font-size: .875rem;
       }
     }
   </style>
@@ -313,46 +266,29 @@
 
 <body>
   <header>
-    <div class="container">
-      <div class="eyebrow">🍺 Homebrew analytics</div>
-
-      <h1>
-        Top of<br>The <span>Hops.</span>
-      </h1>
-
-      <p class="hero-copy">
-        Trending Homebrew packages, scraped and served weekly.
-      </p>
+    <div>
+      <h1>Top of The Hops</h1>
+      <p class="subtitle">Weekly Homebrew trends</p>
     </div>
+    <p class="intro">
+      Track which Homebrew packages are gaining ground. Weekly snapshots show 30-day install counts.
+    </p>
   </header>
 
   <main>
-    <div class="container">
-      <section id="chartList" class="chart-list" aria-label="Homebrew trend charts">
-        <p class="loading">Pouring the latest charts…</p>
-      </section>
-    </div>
+    <section id="chartList" aria-label="Homebrew trend charts">
+      <p class="loading" role="status">Loading charts…</p>
+    </section>
   </main>
 
   <footer>
-    <div class="container">
-      <div class="footer-inner">
-        <div>
-          <strong>Top of The Hops</strong><br>
-          Homebrew package trends, minus the hangover.
-        </div>
-
-        <div>
-          Last updated: <time id="lastUpdated"></time><br>
-          <a class="github-link" href="https://github.com/greg76/toth" target="_blank" rel="noopener noreferrer">
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.65 7.65 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/>
-            </svg>
-            View on GitHub
-          </a>
-        </div>
-      </div>
-    </div>
+    <a class="github-link" href="https://github.com/greg76/toth" target="_blank" rel="noopener noreferrer">
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.65 7.65 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/>
+      </svg>
+      View on GitHub
+    </a>
+    <div>Last updated: <time id="lastUpdated"></time></div>
   </footer>
 
   <script>
@@ -369,9 +305,11 @@
       "#827000", "#007d87", "#b33b32", "#465784", "#875922"
     ];
 
-    Chart.defaults.font.family =
-      'Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-    Chart.defaults.color = "#6d7066";
+    const theme = getComputedStyle(document.documentElement);
+    const accent = theme.getPropertyValue("--accent").trim();
+
+    Chart.defaults.font.family = theme.getPropertyValue("--sans").trim();
+    Chart.defaults.color = theme.getPropertyValue("--muted").trim();
 
     const commonOptions = {
       responsive: true,
@@ -386,11 +324,11 @@
           }
         },
         tooltip: {
-          backgroundColor: "#171914",
+          backgroundColor: theme.getPropertyValue("--ink").trim(),
           titleColor: "#ffffff",
           bodyColor: "#ffffff",
           padding: 12,
-          cornerRadius: 8,
+          cornerRadius: 0,
           displayColors: true,
           usePointStyle: true
         }
@@ -409,7 +347,7 @@
         },
         y: {
           grid: {
-            color: "#e7e4da"
+            color: theme.getPropertyValue("--grid-line").trim()
           },
           border: {
             display: false
@@ -577,8 +515,7 @@
         ...dataset,
         ...(isBar
           ? {
-              backgroundColor: dataset.backgroundColor || "#4f7c45",
-              borderRadius: dataset.borderRadius ?? 6,
+              backgroundColor: dataset.backgroundColor || accent,
               categoryPercentage: dataset.categoryPercentage ?? BAR_CATEGORY_PERCENTAGE,
               barPercentage: dataset.barPercentage ?? BAR_PERCENTAGE,
               maxBarThickness: dataset.maxBarThickness ?? BAR_MAX_THICKNESS
@@ -764,17 +701,11 @@
       };
     }
 
-    function createChartCard(chart, index) {
-      const card = document.createElement("article");
-      card.className = "chart-card";
+    function createChartSection(chart) {
+      const section = document.createElement("article");
+      section.className = "chart-section";
 
       const copy = document.createElement("div");
-      copy.className = "chart-card-copy";
-
-      const number = document.createElement("div");
-      number.className = "section-number";
-      number.textContent = String(index + 1).padStart(2, "0");
-      copy.append(number);
 
       const title = document.createElement("h2");
       title.textContent = chart.title;
@@ -806,16 +737,16 @@
         panel.append(legend, wrapper);
       }
       const makeButton = packageDetails(chart, panel);
-      card.append(copy, panel);
-      return { card, canvas, wrapper, legend, makeButton };
+      section.append(copy, panel);
+      return { section, canvas, wrapper, legend, makeButton };
     }
 
     function renderCharts(charts) {
       const chartList = document.getElementById("chartList");
-      const renderedCharts = charts.map(createChartCard);
+      const renderedCharts = charts.map(createChartSection);
       const fragment = document.createDocumentFragment();
 
-      renderedCharts.forEach(({ card }) => fragment.append(card));
+      renderedCharts.forEach(({ section }) => fragment.append(section));
       if (charts.some(chart => chart.config.type === "line")) {
         const scaleNote = document.createElement("p");
         scaleNote.className = "scale-note";
@@ -865,6 +796,7 @@
           year: "numeric"
         });
 
+        await document.fonts.ready;
         renderCharts(payload.charts);
       } catch (error) {
         console.error(error);
@@ -872,6 +804,7 @@
 
         const message = document.createElement("p");
         message.className = "error";
+        message.setAttribute("role", "alert");
         message.textContent = "The latest charts could not be loaded.";
         chartList.append(message);
       }
