@@ -1,5 +1,8 @@
 # %% imports, constants, helper functions
 
+import json
+import re
+
 import matplotlib.pyplot as plt
 import pandas as pd
 import seaborn as sns
@@ -15,7 +18,16 @@ from charts import (
     get_chart_data,
     get_descriptions,
 )
-from fetch import DUMPS_DIR, KIND_SPECS, MIN_INSTALLS, parse_num, read_dump
+from fetch import (
+    DUMPS_DIR,
+    KIND_SPECS,
+    MIN_INSTALLS,
+    dump_path,
+    fetch_json,
+    metadata_index,
+    parse_num,
+    read_dump,
+)
 
 descriptions = get_descriptions()
 
@@ -200,6 +212,69 @@ if not cloud_trends.empty:
     top_trend(
         cloud_trends, "Cloud platform CLIs · 30-day Homebrew installs", y_scale="log"
     )
+
+
+# %% top 25 games available through Homebrew
+
+# Some playable titles and dedicated clients have descriptions that omit
+# explicit game wording. Use kind and canonical token for these exceptions.
+game_titles = {
+    ("formula", "chocolate-doom"),
+    ("formula", "unciv"),
+    ("cask", "eve-online"),
+    ("cask", "luanti"),
+    ("cask", "openra"),
+    ("cask", "roblox"),
+    ("cask", "runelite"),
+}
+game_description = re.compile(
+    r"\b(?:game|rogue-?like|dungeon crawler|nethack)(?:$| (?:based on|like)\b)"
+    r"|\btetris(?: clone)?$",
+    re.IGNORECASE,
+)
+
+# Use a shared date and read the full archives, which retain counts below
+# SQLite's cutoff. Check current availability against both official catalogs.
+game_snapshot_dates = [
+    {path.stem.removesuffix(kind.name) for path in DUMPS_DIR.glob(f"*{kind.name}.zst")}
+    for kind in KIND_SPECS
+]
+latest_game_date = max(set.intersection(*game_snapshot_dates))
+game_records = []
+for kind in KIND_SPECS:
+    catalog = json.loads(fetch_json(f"https://formulae.brew.sh/api/{kind.name}.json"))
+    packages = metadata_index(catalog, kind)
+    snapshot = read_dump(dump_path(DUMPS_DIR, latest_game_date, kind.name))
+    identity = "token" if kind.name == "cask" else "name"
+    for item in snapshot["items"]:
+        matches = packages.get(item[kind.name], [])
+        if len(matches) != 1 or matches[0].get("disabled") is not False:
+            continue
+        package = matches[0]
+        name = package[identity]
+        description = package.get("desc") or ""
+        if (kind.name, name) in game_titles or game_description.search(description):
+            game_records.append(
+                (
+                    kind.name,
+                    name,
+                    description,
+                    package.get("homepage") or "",
+                    latest_game_date,
+                    parse_num(item["count"]),
+                )
+            )
+
+game_columns = ["kind", "name", "description", "homepage", "date"]
+df_top_games = (
+    pd.DataFrame(game_records, columns=[*game_columns, "count"])
+    .groupby(game_columns, as_index=False)
+    .sum()
+    .sort_values(["count", "name", "kind"], ascending=[False, True, True])
+    .head(25)
+    .reset_index(drop=True)
+)
+display(df_top_games)
 
 
 # %% top 10 diagramming formulae
