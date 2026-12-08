@@ -391,6 +391,7 @@ CATEGORY_FILTERS = {
     "Coding Agents & Harnesses": r"""
         description REGEXP '(?i)\A(?!.*(?:menu bar|status|pet|memory upgrade)).*\bcod(e|ing)\b\s\b(agent|assistant)\b.*'
         OR description REGEXP '(?i)\A(?!.*(?:review|documentation|language|workout|usage tracker|manage)).*\bAI\b.*(?:programming|code)'
+        OR description REGEXP '(?i)\bagentic coding platform\b'
         OR name IN ('antigravity', 'antigravity-cli', 'gemini-cli',
                     'charmbracelet/tap/crush', 'anomalyco/tap/opencode', 'pi-coding-agent',
                     'qwen-code', 'cursor-cli', 'kiro-cli',
