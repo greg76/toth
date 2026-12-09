@@ -11,7 +11,7 @@ from IPython.display import display
 from matplotlib.ticker import EngFormatter
 from pandas.core.frame import DataFrame
 
-from charts import ChartType, conn, get_chart_data
+from charts import conn
 from fetch import (
     DUMPS_DIR,
     KIND_SPECS,
