@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 from sklearn.metrics.pairwise import cosine_distances
 
-from clustering_experiment import ROOT, load_model, read_json, write_csv, write_json
+from .clustering_experiment import ROOT, load_model, read_json, write_csv, write_json
 
 VARIANTS = ("description", "name_description", "reviewed_readme")
 VALID_LABELS = {"yes", "no", "uncertain", ""}

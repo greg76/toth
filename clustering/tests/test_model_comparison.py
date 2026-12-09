@@ -6,8 +6,8 @@ from unittest.mock import patch
 
 import numpy as np
 
-from clustering_experiment import read_json, write_csv, write_json
-from compare_embeddings import prepare_model
+from clustering.clustering_experiment import read_json, write_csv, write_json
+from clustering.compare_embeddings import prepare_model
 
 
 class FakeModel:
@@ -38,8 +38,8 @@ class ModelComparisonTests(unittest.TestCase):
                 dict(zip(labels, ['a', 'c', 'uncertain', 'assistant', 'keep uncertainty'])),
             ], labels)
             before = (root/'neighbor_judgments.csv').read_bytes()
-            with patch('compare_embeddings.load_model', return_value=(FakeModel(), 'mpnet-revision')) as loader, \
-                    patch('compare_embeddings.inspect_model_clusters'):
+            with patch('clustering.compare_embeddings.load_model', return_value=(FakeModel(), 'mpnet-revision')) as loader, \
+                    patch('clustering.compare_embeddings.inspect_model_clusters'):
                 prepare_model(root)
                 prepare_model(root)
             self.assertEqual(loader.call_count, 1)

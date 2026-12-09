@@ -25,7 +25,7 @@ Working assumption: similarity means **related functionality**. Dependencies and
 
 Run a small, measured README enrichment experiment before changing the clustering algorithm. Keep description-only embeddings as the baseline. Evaluate nearest neighbors first, then compare grouping methods using the better representation.
 
-The plotting fixes are already in `discovery.py`: missing descriptions are excluded, labels use corpus-wide TF-IDF, and a distance heatmap supplements the equal-scale MDS map. Further map refinement is a lower priority.
+The [clustering notebook](clustering.py) excludes missing descriptions, uses corpus-wide TF-IDF for labels, and shows a distance heatmap alongside the equal-scale MDS map. Further map refinement is a lower priority.
 
 ### 1. Preserve the baseline and make quality inspectable
 

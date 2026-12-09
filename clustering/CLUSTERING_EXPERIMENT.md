@@ -1,18 +1,18 @@
 # Clustering experiment
 
 Freeze a description-only baseline, audit upstream repository coverage, and fetch
-a 50-package README pilot:
+a 50-package README pilot. Run the commands below from the repository root.
 
 ```bash
-python clustering_experiment.py all
+python -m clustering.clustering_experiment all
 ```
 
 The stages can also run separately: `baseline`, `audit`, and `pilot`. Results and
-download caches are stored in the ignored `clustering_runs/baseline/` directory.
+download caches are stored in the ignored `clustering/clustering_runs/baseline/` directory.
 Reruns reuse the frozen package selection, baseline vectors, metadata, and READMEs.
-Use `--output clustering_runs/another-run` for a fresh experiment.
+Use `--output clustering/clustering_runs/another-run` for a fresh experiment.
 
-Start with `clustering_runs/baseline/REPORT.md`. Review functional relationships
+Start with `clustering/clustering_runs/baseline/REPORT.md`. Review functional relationships
 in `neighbor_judgments.csv` and repository identity and excerpts in
 `readme_review.csv`. The latter preserves decisions for unchanged excerpts and
 resets them when the excerpt changes. Keep the five holdout anchors for the final
@@ -29,8 +29,8 @@ remaining work.
 After reviewing the README passages, compare text representations:
 
 ```bash
-python compare_embeddings.py prepare
-python compare_embeddings.py score
+python -m clustering.compare_embeddings prepare
+python -m clustering.compare_embeddings score
 ```
 
 `prepare` reuses the baseline vectors and pinned model, embeds name-plus-description
@@ -45,8 +45,8 @@ To compare `all-mpnet-base-v2` against MiniLM using exactly the same
 name-plus-description inputs:
 
 ```bash
-python compare_embeddings.py prepare-model
-python compare_embeddings.py score-model
+python -m clustering.compare_embeddings prepare-model
+python -m clustering.compare_embeddings score-model
 ```
 
 The first run downloads MPNet; subsequent runs reuse its pinned revision and
@@ -60,9 +60,9 @@ packages into families, fits thresholds for rejecting weak neighbors, and
 compares grouping methods:
 
 ```bash
-python evaluate_families.py prepare
-python evaluate_families.py score
-python evaluate_families.py group
+python -m clustering.evaluate_families prepare
+python -m clustering.evaluate_families score
+python -m clustering.evaluate_families group
 ```
 
 The first command downloads Qwen when needed and prepares `family_judgments.csv`.

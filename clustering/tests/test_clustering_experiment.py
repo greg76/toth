@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from clustering_experiment import (
+from clustering.clustering_experiment import (
     metadata_index, readme_prose, readme_result, repository_candidate, save_readme_review,
 )
 
@@ -122,7 +122,7 @@ MIT
                 "sha": "blob-revision", "path": "README.md", "html_url": "https://github.com/org/repo/blob/main/README.md"}
         with tempfile.TemporaryDirectory() as directory:
             cache = Path(directory)
-            with patch("clustering_experiment.request_json", return_value=data) as fetch:
+            with patch("clustering.clustering_experiment.request_json", return_value=data) as fetch:
                 first = readme_result("Org/Repo", cache)
                 second = readme_result("org/repo", cache)
             self.assertEqual(first, second)

@@ -2,6 +2,7 @@
 
 import json
 import re
+from functools import cache
 
 import matplotlib.pyplot as plt
 import pandas as pd
@@ -10,18 +11,11 @@ from IPython.display import display
 from matplotlib.ticker import EngFormatter
 from pandas.core.frame import DataFrame
 
-from charts import (
-    CLOUD_CLI_ALIASES,
-    CLOUD_CLI_PACKAGES,
-    ChartType,
-    conn,
-    get_chart_data,
-    get_descriptions,
-)
+from charts import ChartType, conn, get_chart_data
 from fetch import (
     DUMPS_DIR,
     KIND_SPECS,
-    MIN_INSTALLS,
+    KindSpec,
     dump_path,
     fetch_json,
     metadata_index,
@@ -29,11 +23,14 @@ from fetch import (
     read_dump,
 )
 
-descriptions = get_descriptions()
 
-def top_trend(
-    df: DataFrame, title: str | None = None, *, y_scale: str = "linear"
-) -> None:
+@cache
+def current_catalog(kind: KindSpec) -> dict[str, list[dict]]:
+    catalog = json.loads(fetch_json(f"https://formulae.brew.sh/api/{kind.name}.json"))
+    return metadata_index(catalog, kind)
+
+
+def top_trend(df: DataFrame, title: str | None = None) -> None:
     df["date"] = pd.to_datetime(df["date"], format="%Y%m%d")
     latest_date = df["date"].max()
 
@@ -56,7 +53,6 @@ def top_trend(
         dashes=False,
     )
     ax.legend(loc="upper left", bbox_to_anchor=(1.02, 1))
-    ax.set_yscale(y_scale)
     ax.yaxis.set_major_formatter(EngFormatter())
     plt.xticks(rotation=90)
     plt.ylabel("Installs")
@@ -96,6 +92,60 @@ ORDER BY total_count DESC, names.name, names.kind_id
 """
 df = pd.read_sql_query(query, conn)
 display(df)
+
+
+# %% top command-line email clients
+
+# Include known clients whose formula descriptions omit explicit terminal wording.
+email_client_names = {
+    "alot",
+    "alpine",
+    "googleworkspace-cli",
+    "mailutils",
+    "mutt",
+    "neomutt",
+    "nmh",
+    "s-nail",
+}
+email_client_description = re.compile(
+    r"\b(?:(?:e-?|g)mail[\s-]+(?:client|reader)|client for the Notmuch email system)\b",
+    re.IGNORECASE,
+)
+terminal_description = re.compile(
+    r"\b(?:terminal|CLI|TUI|command[ -]line|text[ -]mode)\b", re.IGNORECASE
+)
+
+# Use the latest full rolling 30-day snapshot to include formulae below
+# SQLite's install-count cutoff.
+formula_kind = next(kind for kind in KIND_SPECS if kind.name == "formula")
+latest_formula_dump = max(DUMPS_DIR.glob("*formula.zst"))
+formula_packages = current_catalog(formula_kind)
+email_records = []
+for item in read_dump(latest_formula_dump)["items"]:
+    matches = formula_packages.get(item[formula_kind.name], [])
+    if len(matches) != 1 or matches[0].get("disabled") is not False:
+        continue
+    formula = matches[0]
+    name = formula["name"]
+    description = formula.get("desc") or ""
+    if name in email_client_names or (
+        email_client_description.search(description)
+        and terminal_description.search(description)
+    ):
+        email_records.append(
+            (name, description, formula.get("homepage") or "", parse_num(item["count"]))
+        )
+
+email_columns = ["name", "description", "homepage"]
+df_email_clients = (
+    pd.DataFrame(email_records, columns=[*email_columns, "count"])
+    .groupby(email_columns, as_index=False)
+    .sum()
+    .sort_values(["count", "name"], ascending=[False, True])
+    .head(10)
+    .reset_index(drop=True)
+)
+display(df_email_clients)
 
 
 # %% static website generators
@@ -147,73 +197,6 @@ df_static_site_generators = pd.read_sql_query(
 display(df_static_site_generators)
 
 
-# %% cloud platform CLIs
-
-# Reviewed CLIs for provisioning public cloud infrastructure or deploying apps
-# to managed runtimes. Shared packages such as gcloud-cli have one series
-# because Homebrew does not report which services their commands are used for.
-# The shared OpenStack client covers Rackspace and other OpenStack clouds.
-# Use paired archives so each date covers both kinds, including below-cutoff
-# events and both sides of Azure's formula-to-cask migration.
-cloud_dumps = {
-    kind.name: {
-        path.name.removesuffix(f"{kind.name}.zst"): path
-        for path in DUMPS_DIR.glob(f"*{kind.name}.zst")
-    }
-    for kind in KIND_SPECS
-}
-cloud_snapshot_dates = sorted(
-    set.intersection(*(set(paths) for paths in cloud_dumps.values()))
-)
-cloud_records = []
-for snapshot_date in cloud_snapshot_dates:
-    for kind in KIND_SPECS:
-        for item in read_dump(cloud_dumps[kind.name][snapshot_date])["items"]:
-            package = item[kind.name]
-            cli_name = CLOUD_CLI_ALIASES.get(package, package)
-            if cli_name in CLOUD_CLI_PACKAGES:
-                cloud_records.append((snapshot_date, cli_name, parse_num(item["count"])))
-
-df_cloud_provider_clis = (
-    pd.DataFrame(cloud_records, columns=["date", "name", "count"])
-    .groupby(["date", "name"], as_index=False)["count"]
-    .sum()
-)
-cloud_metadata = pd.read_sql_query(
-    f"""
-    SELECT name, MAX(description) AS description, MAX(homepage) AS homepage
-    FROM names WHERE name IN ({", ".join("?" for _ in CLOUD_CLI_PACKAGES)})
-    GROUP BY name
-    """,
-    conn,
-    params=tuple(CLOUD_CLI_PACKAGES),
-)
-latest_cloud_date = max(cloud_snapshot_dates, default=None)
-latest_cloud_counts = df_cloud_provider_clis.loc[
-    df_cloud_provider_clis["date"].eq(latest_cloud_date), ["name", "count"]
-]
-latest_cloud_provider_clis = (
-    pd.DataFrame(CLOUD_CLI_PACKAGES.items(), columns=["name", "provider"])
-    .merge(latest_cloud_counts, on="name", how="left")
-    .merge(cloud_metadata, on="name", how="left")
-    .assign(date=latest_cloud_date, count=lambda table: table["count"].astype("Int64"))
-    .sort_values(["count", "name"], ascending=[False, True])
-    [["provider", "name", "description", "homepage", "date", "count"]]
-)
-# A missing table count means the package was absent from the paired snapshot.
-display(latest_cloud_provider_clis.reset_index(drop=True))
-charted_cloud_clis = latest_cloud_provider_clis.loc[
-    latest_cloud_provider_clis["count"].ge(MIN_INSTALLS), "name"
-]
-cloud_trends = df_cloud_provider_clis.loc[
-    df_cloud_provider_clis["name"].isin(charted_cloud_clis)
-].copy()
-if not cloud_trends.empty:
-    top_trend(
-        cloud_trends, "Cloud platform CLIs · 30-day Homebrew installs", y_scale="log"
-    )
-
-
 # %% top 25 games available through Homebrew
 
 # Some playable titles and dedicated clients have descriptions that omit
@@ -242,8 +225,7 @@ game_snapshot_dates = [
 latest_game_date = max(set.intersection(*game_snapshot_dates))
 game_records = []
 for kind in KIND_SPECS:
-    catalog = json.loads(fetch_json(f"https://formulae.brew.sh/api/{kind.name}.json"))
-    packages = metadata_index(catalog, kind)
+    packages = current_catalog(kind)
     snapshot = read_dump(dump_path(DUMPS_DIR, latest_game_date, kind.name))
     identity = "token" if kind.name == "cask" else "name"
     for item in snapshot["items"]:
@@ -330,259 +312,3 @@ LIMIT 10
 # Rank by summed snapshots, as in the discovery blocks above.
 df_git_packages = pd.read_sql_query(query, conn)
 display(df_git_packages)
-
-
-# %% published charts
-
-for chart in get_chart_data():
-    if chart.chart_type == ChartType.BAR:
-        plt.figure(figsize=(9, 4), layout="constrained")
-        sns.barplot(x=chart.value_column, y="name", data=chart.df)
-        plt.ylabel("Package name")
-        plt.xlabel(chart.value_label)
-        plt.title(chart.title)
-        plt.show()
-    elif chart.chart_type == ChartType.LINE:
-        top_trend(chart.df, title=chart.title)
-
-
-# %% load libraries for  clustering descriptions
-
-import hdbscan
-import numpy as np
-from scipy.cluster.hierarchy import leaves_list, linkage
-from scipy.spatial.distance import squareform
-from sentence_transformers import SentenceTransformer
-from sklearn.feature_extraction.text import TfidfVectorizer
-from sklearn.metrics.pairwise import cosine_distances, euclidean_distances
-
-# %% load and enrich top brew packages with their descriptions
-
-TOP_LIMIT = 500
-MIN_CLUSTER_SIZE = 5
-MIN_SAMPLES = 2
-
-df = pd.read_sql_query(
-    f"""
-    SELECT names.name, count
-    FROM counts
-    JOIN names ON names.name_id = counts.name_id
-    WHERE counts.date = (SELECT MAX(date) FROM counts)
-    ORDER BY counts.count DESC
-    LIMIT {TOP_LIMIT};
-    """,
-    conn,
-)
-
-df["desc"] = df["name"].map(descriptions).fillna("").str.strip()
-
-missing_descriptions = df.loc[df["desc"].eq("")].copy()
-print(f"Excluded {len(missing_descriptions)} packages without descriptions:")
-display(missing_descriptions)
-# Keep row positions aligned with embeddings after excluding missing descriptions.
-df = df.loc[df["desc"].ne("")].reset_index(drop=True)
-
-display(df)
-
-
-# %% sentence transformer based clustering
-
-# 1. Setup & Embeddings
-
-if len(df) < MIN_CLUSTER_SIZE:
-    raise ValueError("Too few packages with descriptions to cluster.")
-
-model = SentenceTransformer("all-MiniLM-L6-v2")
-embeddings = model.encode(df["desc"].tolist(), normalize_embeddings=True)
-
-# 2. HDBSCAN Clustering via Precomputed Cosine Distance
-
-distance_matrix = cosine_distances(embeddings).astype("float64")
-clusterer = hdbscan.HDBSCAN(
-    min_cluster_size=MIN_CLUSTER_SIZE,
-    min_samples=MIN_SAMPLES,
-    metric="precomputed",
-    cluster_selection_method="eom",
-)
-df["cluster"] = clusterer.fit_predict(distance_matrix)
-print(
-    f"{df.loc[df['cluster'] != -1, 'cluster'].nunique()} clusters; "
-    f"{df['cluster'].eq(-1).sum()} of {len(df)} described packages unclustered."
-)
-
-# 3. Function to Extract Top Keywords Per Cluster
-
-
-# Fit once across all described packages so common corpus terms get less weight.
-vec = TfidfVectorizer(stop_words="english")
-try:
-    tfidf_matrix = vec.fit_transform(df["desc"])
-except ValueError as error:
-    if "empty vocabulary" not in str(error):
-        raise
-    tfidf_matrix = None
-
-
-def get_cluster_keywords(row_indices, top_n=3):
-    """Summarize a cluster using TF-IDF weights from the full corpus."""
-    if tfidf_matrix is None:
-        return "General"
-
-    scores = np.asarray(tfidf_matrix[row_indices].mean(axis=0)).ravel()
-    words = vec.get_feature_names_out()
-    top_indices = scores.argsort()[::-1]
-    top_indices = top_indices[scores[top_indices] > 0][:top_n]
-    return ", ".join(words[top_indices]) or "General"
-
-
-# 4. Generate Summary DataFrame (Ordered by total download counts)
-
-cluster_summary = []
-
-for cluster_id, group in df.groupby("cluster"):
-    # Sort individual packages inside the cluster by count descending
-    sorted_group = group.sort_values(by="count", ascending=False)
-
-    if cluster_id == -1:
-        label = "Noise / Outliers (Unclustered)"
-    else:
-        keywords = get_cluster_keywords(sorted_group.index.to_numpy(), top_n=3)
-        label = f"Cluster {cluster_id}: [{keywords}]"
-
-    cluster_summary.append(
-        {
-            "cluster_id": cluster_id,
-            "cluster_description": label,
-            "total_downloads": sorted_group["count"].sum(),
-            "item_count": len(sorted_group),
-            "names": sorted_group["name"].tolist(),
-        }
-    )
-
-summary_df = pd.DataFrame(cluster_summary)
-
-# Separate valid clusters from noise (-1) and rank by total downloads
-outliers = summary_df[summary_df["cluster_id"] == -1]
-valid_clusters = summary_df[summary_df["cluster_id"] != -1].sort_values(
-    by="total_downloads", ascending=False
-)
-summary_df = pd.concat([valid_clusters, outliers], ignore_index=True)
-
-# Display results nicely
-display(summary_df)
-
-
-# %% visualize how close the clusters are to each other
-
-from sklearn.manifold import MDS
-
-# 1. Compute a centroid embedding per cluster (skip noise, id == -1)
-centroids = {}
-for cluster_id, group in df[df["cluster"] != -1].groupby("cluster"):
-    centroids[cluster_id] = embeddings[group.index].mean(axis=0)
-
-cluster_ids = sorted(centroids)
-
-if len(cluster_ids) < 2:
-    print("Need at least 2 non-noise clusters to compare.")
-else:
-    centroid_matrix = np.vstack([centroids[c] for c in cluster_ids])
-    centroid_distances = cosine_distances(centroid_matrix)
-    # Remove numerical asymmetry before converting to condensed distances.
-    centroid_distances = (centroid_distances + centroid_distances.T) / 2
-    np.fill_diagonal(centroid_distances, 0)
-
-    # Human-readable labels: reuse the TF-IDF keywords from summary_df
-    label_map = dict(zip(summary_df["cluster_id"], summary_df["cluster_description"]))
-    labels = []
-    for cid in cluster_ids:
-        kw = label_map[cid].split("[")[-1].rstrip("]")  # extract keyword part
-        labels.append(f"C{cid}: {kw[:40]}")
-
-    n = len(labels)
-
-    # Average linkage orders similar clusters together without changing values.
-    order = leaves_list(
-        linkage(squareform(centroid_distances), method="average", optimal_ordering=True)
-    )
-    ordered_labels = [labels[i] for i in order]
-    heatmap_size = max(8, 0.35 * n)
-    fig, hax = plt.subplots(figsize=(heatmap_size + 3, heatmap_size))
-    sns.heatmap(
-        centroid_distances[np.ix_(order, order)],
-        xticklabels=ordered_labels,
-        yticklabels=ordered_labels,
-        cmap="viridis",
-        vmin=0,
-        vmax=2,
-        square=True,
-        cbar_kws={"label": "Cosine distance (0 = identical direction; 2 = opposite)"},
-        ax=hax,
-    )
-    hax.set_title("Cluster centroid distances (lower = more similar)")
-    hax.tick_params(axis="both", labelsize=9)
-    plt.setp(hax.get_xticklabels(), rotation=90)
-    plt.setp(hax.get_yticklabels(), rotation=0)
-    fig.tight_layout()
-    plt.show()
-
-    # 2D "map" of the clusters via MDS on the centroid distance matrix
-    mds = MDS(
-        n_components=2,
-        metric="precomputed",
-        init="classical_mds",
-        random_state=42,
-    )
-    coords = mds.fit_transform(centroid_distances)
-    pairs = np.triu_indices(n, k=1)
-    original_distances = centroid_distances[pairs]
-    projected_distances = euclidean_distances(coords)[pairs]
-    projected_sum_squares = np.sum(projected_distances**2)
-    stress = (
-        np.sqrt(
-            np.sum((original_distances - projected_distances) ** 2)
-            / projected_sum_squares
-        )
-        if projected_sum_squares > 0
-        else float("nan")
-    )
-    print(f"2D projection Stress-1: {stress:.3f} (lower = less distance distortion).")
-
-    short_labels = [f"C{cid}" for cid in cluster_ids]
-
-    cmap = plt.get_cmap("tab20")
-    colors = [cmap(i % cmap.N) for i in range(n)]
-
-    # Scale figure height with the legend length so the scatter plot
-    # gets the same vertical space as the legend
-    fig_height = max(6, 0.25 * n)
-
-    # Two-column layout: scatter on the left, legend in its own (blank)
-    # axes on the right, both spanning the full figure height
-    fig, (ax, lax) = plt.subplots(
-        1,
-        2,
-        figsize=(12, fig_height),
-        gridspec_kw={"width_ratios": [2.2, 1]},
-    )
-
-    ax.scatter(coords[:, 0], coords[:, 1], s=80, color=colors)
-    for i, short in enumerate(short_labels):
-        ax.annotate(
-            short, coords[i], textcoords="offset points", xytext=(6, 4), fontsize=9
-        )
-
-    legend_handles = [
-        plt.Line2D([], [], marker="o", linestyle="", color=colors[i], markersize=8)
-        for i in range(n)
-    ]
-    lax.legend(legend_handles, labels, loc="upper left", fontsize=9, title="Clusters")
-    lax.axis("off")
-
-    ax.set_title(f"Approximate cluster map (MDS; Stress-1 = {stress:.3f})")
-    ax.set_aspect("equal", adjustable="box")
-    ax.set_xlabel("MDS 1")
-    ax.set_ylabel("MDS 2")
-    ax.grid(alpha=0.3)
-    fig.tight_layout()
-    plt.show()

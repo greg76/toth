@@ -1,7 +1,7 @@
 .venv/
 .DS_Store
 __pycache__/
-clustering_runs/
+/clustering/clustering_runs/
 brew_stats.db-journal
 brew_stats.db-wal
 brew_stats.db-shm

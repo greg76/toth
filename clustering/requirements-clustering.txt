@@ -1,0 +1,6 @@
+-r ../requirements.txt
+numpy
+scipy
+hdbscan
+scikit-learn
+sentence-transformers

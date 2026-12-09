@@ -1,10 +1,5 @@
-numpy
-scipy
 ipykernel
 ipywidgets
 pandas
 pandas-stubs
 seaborn
-hdbscan
-scikit-learn
-sentence-transformers

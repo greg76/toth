@@ -4,8 +4,8 @@ from pathlib import Path
 
 import numpy as np
 
-from clustering_experiment import write_csv
-from evaluate_families import (
+from clustering.clustering_experiment import write_csv
+from clustering.evaluate_families import (
     choose_threshold, family_id, family_map, family_neighbors,
     inherited_judgments, pair_quality, reference_checks, select_model,
 )

@@ -14,8 +14,8 @@ from pathlib import Path
 import numpy as np
 from sklearn.metrics.pairwise import cosine_distances
 
-from clustering_experiment import ROOT, load_model, read_json, write_csv, write_json
-from compare_embeddings import load_csv, summarize
+from .clustering_experiment import ROOT, load_model, read_json, write_csv, write_json
+from .compare_embeddings import load_csv, summarize
 
 QWEN_MODEL = 'Qwen/Qwen3-Embedding-0.6B'
 QWEN_TASK = 'Group software packages by their primary functionality, distinguishing application tools from libraries and runtimes.'

@@ -49,8 +49,9 @@ Extraction remains heuristic and can retain navigation or other irrelevant prose
 
 ## Review artifacts
 
-Generated data is local and ignored by Git. Run `python clustering_experiment.py
-all` from the repository root to regenerate it in a new checkout.
+Generated data is local and ignored by Git. Run
+`python -m clustering.clustering_experiment all` from the repository root to
+regenerate it in a new checkout.
 
 - [Experiment report](clustering_runs/baseline/REPORT.md): baseline, coverage,
   representative packages, and weak members.
@@ -100,7 +101,7 @@ Use name-plus-description as the next experimental baseline. Do not expand READM
 retrieval yet: its marginal gain does not justify the extra extraction and review
 work on this evidence. The stronger model experiment below keeps this text
 representation fixed to isolate the effect of changing the embedding model.
-No representation has been promoted to `discovery.py` or published charts.
+No representation has been promoted to [the clustering notebook](clustering.py) or published charts.
 
 Fifteen original holdout rows have also been labeled and discussed. None are used
 by the comparison; select fresh anchors for independent final validation after
@@ -216,4 +217,4 @@ class-based TF-IDF keywords with separately recorded assistant-proposed names.
 Original inputs, user judgments, and control-model vectors remain unchanged.
 Cached reruns, distinct-family rankings, normalized Qwen vectors, family totals,
 and reviewed membership hashes were checked. No candidate memberships have
-been published or promoted into `discovery.py`.
+been published or promoted into [the clustering notebook](clustering.py).

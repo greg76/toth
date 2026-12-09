@@ -1,6 +1,6 @@
 import unittest
 
-from compare_embeddings import review_excerpts, summarize
+from clustering.compare_embeddings import review_excerpts, summarize
 
 
 class ComparisonTests(unittest.TestCase):

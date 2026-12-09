@@ -517,7 +517,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("stage", choices=["baseline", "audit", "pilot", "all"])
     parser.add_argument("--output", type=Path, default=ROOT / "clustering_runs" / "baseline")
-    parser.add_argument("--db", type=Path, default=ROOT / "brew_stats.db")
+    parser.add_argument("--db", type=Path, default=ROOT.parent / "brew_stats.db")
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     try:

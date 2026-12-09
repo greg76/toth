@@ -16,7 +16,8 @@ The report currently covers things like code editors, coding agents and harnesse
   - Refresh formula and cask display names, descriptions and homepage URLs in SQLite.
 - Build a set of curated categories by searching Homebrew package descriptions.
 - Generate the charts published in `docs/`.
-- [discovery.py](discovery.py) is a notebook script to validate queries, charts before they graduate to [charts.py](charts.py) that produces the output for the [web site folder](docs/)
+- Use [discovery.py](discovery.py) to explore topics and preview charts before publishing them with [charts.py](charts.py).
+- Use the [clustering notebook](clustering/clustering.py) to group packages by description and inspect the results.
 
 The data is based on Homebrew's install analytics, so the numbers represent **installs over the preceding 30 days**, sampled at roughly weekly intervals — not installs during that particular week.
 
@@ -34,6 +35,15 @@ python fetch.py
 ```
 
 Use Python 3.14 or later. The committed `brew_stats.db` contains historical install counts and the latest metadata for each `(kind_id, name)`. Standard SQLite is used without an added compression module; Git handles repository compression. Raw statistics responses remain compressed in `dumps/`. Metadata responses are not archived separately.
+
+From the repository root, install the additional dependencies and run the clustering notebook.
+
+```bash
+pip install -r clustering/requirements-clustering.txt
+python -m clustering.clustering
+```
+
+The [experiment guide](clustering/CLUSTERING_EXPERIMENT.md) covers the clustering commands and review outputs. Run all tests from the repository root with `python -m unittest discover`.
 
 Normal fetching adds new names and counts, then refreshes metadata from both Homebrew sources. Both sources must download and validate before metadata is updated. Failed refreshes retain previous metadata and timestamps; unmatched or ambiguous names are left unchanged. Third-party taps may have no metadata in the public Homebrew sources.
 
