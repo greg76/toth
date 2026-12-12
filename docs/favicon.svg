@@ -1,3 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <text x="32" y="52" text-anchor="middle" font-size="56" font-family="Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, sans-serif">🍺</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Top of The Hops</title>
+  <rect width="32" height="32" rx="4" fill="#f9f9f6"/>
+  <g fill="none" stroke="#d42e17" stroke-width="2.4">
+    <path d="M2 18C9 18 9 6 16 13S23 6 30 6"/>
+    <path d="M2 22C10 22 10 12 16 15S23 10 30 10"/>
+    <path d="M2 26C12 26 11 18 16 17S23 14 30 14"/>
+  </g>
 </svg>

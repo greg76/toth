@@ -9,270 +9,248 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&amp;family=Inter:wght@400;500;600&amp;display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
   <style>
     :root {
       color-scheme: light;
-      --ink: #181818;
-      --muted: #585858;
-      --paper: #fafafa;
-      --accent: #c32c17;
-      --rule: #222;
-      --grid-line: #e8e8e6;
-      --sans: "Inter", sans-serif;
+      --ink: #191917;
+      --muted: #50504c;
+      --paper: #f9f9f6;
+      --red: #ee3922;
+      --accent: #d42e17;
+      --grid-line: #deded9;
+      --sans: "Inter", "Helvetica Neue", Arial, sans-serif;
       --mono: "IBM Plex Mono", monospace;
-      --gutter: 1.25rem;
-      --divider-gap: 3.5rem;
+      --gutter: clamp(1rem, 2vw, 1.75rem);
     }
 
-    * {
-      box-sizing: border-box;
-    }
-
+    * { box-sizing: border-box; }
     body {
-      max-width: 80rem;
-      margin: 0 auto;
+      max-width: 82rem;
+      margin: auto;
       padding: 0 clamp(1.25rem, 5vw, 4rem);
       background: var(--paper);
       color: var(--ink);
       font-family: var(--sans);
       line-height: 1.5;
     }
+    h1, h2, p { margin: 0; }
+    h1, h2 { font-weight: 600; line-height: 1.1; }
+    a { color: inherit; text-decoration: none; }
+    a:hover, summary:hover, .package-label:hover { color: var(--accent); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 
-    html {
-      background: var(--paper);
-    }
-
-    header {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      align-items: start;
-      gap: var(--gutter);
-      padding: 2rem 0 2.5rem;
-    }
-
-    h1, h2, p {
-      margin: 0;
-    }
-
-    h1 {
-      font-size: 1.875rem;
-      font-weight: 500;
-      line-height: 1.2;
-      letter-spacing: -.035em;
-    }
-
-    .subtitle {
-      margin-top: .25rem;
-      color: var(--muted);
-      font-family: var(--mono);
-      line-height: 1.3;
-    }
-
-    .intro,
-    .chart-section .description {
-      color: var(--muted);
+    /* Portfolio masthead */
+    nav {
+      display: flex;
+      align-items: center;
+      gap: clamp(1rem, 2.6vw, 2.25rem);
+      padding: 1.75rem 0;
       font-size: .9375rem;
+      font-weight: 500;
+      letter-spacing: -.02em;
     }
+    .mark { margin-right: auto; font-size: 2rem; letter-spacing: -.095em; line-height: 1; font-weight: 700; }
+    .mark::after { content: ""; display: inline-block; width: .2em; height: .2em; margin-left: .1em; background: var(--red); }
+    .external { display: inline-flex; align-items: center; gap: .45rem; }
+    .external::after {
+      content: "";
+      width: .68em;
+      height: .68em;
+      background: currentColor;
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 86% 100%, 86% 24%, 10% 100%, 0 90%, 76% 14%, 0 14%);
+    }
+    details { position: relative; }
+    summary { cursor: pointer; list-style: none; }
+    summary::-webkit-details-marker { display: none; }
+    summary::after {
+      content: "";
+      display: inline-block;
+      width: .45em;
+      height: .45em;
+      margin: 0 .1em .2em .6em;
+      border: solid currentColor;
+      border-width: 0 1.5px 1.5px 0;
+      transform: rotate(45deg);
+    }
+    details[open] summary { color: var(--accent); }
+    #chartLinks {
+      position: absolute;
+      z-index: 5;
+      top: calc(100% + .75rem);
+      right: 0;
+      width: min(21rem, 90vw);
+      max-height: 65vh;
+      overflow: auto;
+      padding: .5rem;
+      background: var(--paper);
+      border: 1px solid var(--ink);
+    }
+    #chartLinks a { display: block; padding: .4rem .75rem; }
+    #chartLinks a:hover { background: #eeeeea; }
 
     .intro {
-      max-width: 45ch;
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      align-items: center;
+      gap: 1.5rem var(--gutter);
+      padding: clamp(1.5rem, 2.25vw, 2rem) 0 clamp(2.5rem, 3.8vw, 3.5rem);
     }
+    .intro > div { align-self: end; }
+    h1 { font-size: clamp(2.5rem, 5.85vw, 5rem); line-height: 1; letter-spacing: -.062em; margin-left: -.045em; }
+    .subtitle { color: var(--accent); font-size: clamp(1.375rem, 2.45vw, 2rem); font-weight: 500; letter-spacing: -.045em; margin-top: .55rem; line-height: 1.2; }
+    .intro > p { align-self: start; max-width: 55ch; color: var(--muted); font-size: clamp(1rem, 1.4vw, 1.125rem); line-height: 1.55; letter-spacing: -.015em; text-wrap: pretty; }
+    .wave { grid-column: 2; grid-row: 1 / 3; width: 100%; color: var(--red); }
 
+    /* Report */
     .chart-section {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: var(--gutter);
-      align-items: start;
-      padding: 1.5rem 0 2.5rem;
-      border-top: 1px solid var(--rule);
+      grid-template-columns: minmax(16rem, 1fr) minmax(0, 3fr);
+      gap: clamp(2rem, 4vw, 4rem);
+      padding: 2rem 0 2.75rem;
+      border-top: 1px solid;
+      scroll-margin-top: 1rem;
     }
-
-    .chart-section h2 {
-      color: var(--accent);
-      font-size: clamp(1.5rem, 3vw, 2rem);
-      font-weight: 600;
-      line-height: 1.15;
-      letter-spacing: -.055em;
-    }
-
-    .chart-section .description {
-      max-width: 45ch;
-      margin-top: .75rem;
-    }
-
-    .chart-wrapper {
-      position: relative;
-      height: 360px;
-      min-width: 0;
-    }
-
-    .chart-panel { grid-column: span 3; min-width: 0; }
-    .chart-legend {
+    h2 { font-size: clamp(1.65rem, 2.6vw, 2.125rem); letter-spacing: -.055em; text-wrap: balance; }
+    .description { margin-top: .75rem; font-size: .9375rem; color: var(--muted); letter-spacing: -.01em; }
+    .chart-wrapper { position: relative; min-height: 22rem; min-width: 0; }
+    .chart-wrapper canvas { position: absolute; inset: 0; max-width: 100%; }
+    .chart-legend { margin-top: 1.5rem; }
+    .legend-heading {
       display: flex;
-      flex-wrap: wrap;
-      gap: 4px 16px;
-      margin-bottom: 12px;
-    }
-    .scale-note {
+      justify-content: space-between;
       color: var(--muted);
-      font-size: .875rem;
+      font-size: .8125rem;
+      margin-bottom: .375rem;
     }
-    .package-label {
+    .package-label { font-size: .8125rem; }
+    .chart-legend .package-label {
+      display: grid;
+      grid-template-columns: 1.5rem minmax(0, 1fr) auto;
+      align-items: center;
+      min-height: 1.875rem;
+      border-top: 1px solid var(--grid-line);
+    }
+    .package-title {
+      display: inline-flex;
+      align-items: center;
+      gap: .35rem;
+      max-width: 100%;
+      height: 100%;
+      vertical-align: top;
+    }
+    .package-title.external::after { flex-shrink: 0; }
+    .package-label :focus-visible { outline-offset: 0; }
+    .package-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .count { margin-left: .5rem; font-family: var(--mono); }
+    .line-toggle {
+      display: grid;
+      place-items: center;
+      height: 100%;
+      padding: 0;
       border: 0;
-      padding: 3px 0;
-      background: transparent;
-      color: var(--muted);
-      font: inherit;
-      font-size: 12px;
+      background: none;
       cursor: pointer;
     }
-    .package-label:focus-visible, .package-popover a:focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 2px;
-    }
-    .legend-dot {
-      display: inline-block;
-      width: 9px;
-      height: 9px;
-      margin-right: 7px;
-      border-radius: 50%;
-    }
-    .package-label[aria-pressed="false"] { text-decoration: line-through; }
+    .marker { display: block; width: .6rem; height: .6rem; }
+    .circle { border-radius: 50%; }
+    .rectRot { transform: rotate(45deg) scale(.85); }
+    .triangle { clip-path: polygon(50% 0, 100% 100%, 0 100%); transform: scale(1.2); }
+    .line-toggle:hover .marker { scale: 1.3; }
+    .line-toggle[aria-pressed="false"] ~ .package-title { text-decoration: line-through; color: var(--muted); }
+    .line-toggle[aria-pressed="false"] .marker { opacity: .25; }
     .bar-labels { position: absolute; inset: 0; pointer-events: none; }
     .bar-labels .package-label {
       position: absolute;
-      transform: translateY(-50%);
+      margin-top: -12px;
       height: 24px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
       text-align: right;
-      background: var(--paper);
       pointer-events: auto;
     }
-    .package-popover {
+    .package-tooltip {
       position: fixed;
       z-index: 10;
-      width: min(360px, calc(100vw - 24px));
-      max-height: min(360px, 60vh);
-      overflow-y: auto;
-      padding: 16px;
+      width: min(17rem, calc(100vw - 24px));
+      padding: .75rem 1rem;
       background: var(--paper);
-      border: 1px solid var(--rule);
-      font-size: 13px;
+      border: 1px solid var(--ink);
+      font-size: .8125rem;
+      text-align: left;
       overflow-wrap: anywhere;
-      pointer-events: auto;
+      pointer-events: none;
     }
-    .package-popover h3 { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0; font-size: 15px; }
-    .package-kind {
-      padding: 2px 6px;
-      border: 1px solid var(--grid-line);
-      color: var(--muted);
-      font-family: var(--mono);
-      font-size: 10px;
-      font-weight: 500;
-      line-height: 1.3;
-    }
-    .package-popover p { margin: 5px 0 0; color: var(--muted); }
-    .package-popover a { color: var(--accent); text-underline-offset: .17em; }
+    .package-tooltip strong { font-weight: 600; }
+    .package-tooltip p { margin-top: .25rem; color: var(--muted); }
 
-    .loading,
-    .error {
-      padding: 1.5rem 0;
-      border-top: 1px solid var(--rule);
-      color: var(--muted);
-    }
-
-    .error {
-      color: var(--accent);
-    }
-
+    .loading, .error { padding: 1.5rem 0; border-top: 1px solid; color: var(--muted); }
+    .error { color: var(--accent); }
     footer {
       display: flex;
       flex-wrap: wrap;
+      align-items: center;
       justify-content: space-between;
       gap: .75rem var(--gutter);
-      margin: var(--divider-gap) 0 2rem;
-      padding-top: 1.25rem;
-      border-top: 1px solid var(--rule);
-      color: var(--muted);
-      font-family: var(--mono);
+      margin: 1rem 0 2rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid;
       font-size: .875rem;
     }
+    .github-link { display: inline-flex; align-items: center; gap: .375rem; }
+    .github-link svg { width: 14px; height: 14px; fill: currentColor; }
+    .scale-note, footer div { color: var(--muted); font-size: .875rem; }
 
-    .github-link {
-      display: inline-flex;
-      align-items: center;
-      gap: .375rem;
-      color: var(--ink);
-      text-decoration: none;
+    @media (min-width: 64rem) and (max-height: 52rem) {
+      nav { padding: 1.25rem 0; }
+      .intro { padding: 1.25rem 0 2rem; row-gap: 1rem; }
     }
-
-    .github-link:hover {
-      text-decoration: underline;
-      text-underline-offset: .17em;
-    }
-
-    .github-link:focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 5px;
-    }
-
-    .github-link svg {
-      width: 14px;
-      height: 14px;
-      fill: currentColor;
-    }
-
     @media (max-width: 48rem) {
-      .chart-section {
-        grid-template-columns: minmax(0, 1fr);
-        padding-bottom: 2rem;
-      }
-
-      .chart-panel {
-        grid-column: auto;
-      }
-
-      .chart-wrapper {
-        height: 300px;
-      }
+      .intro { grid-template-columns: 1.6fr 1fr; }
+      h1 { font-size: clamp(2.25rem, 10.5vw, 3.5rem); text-wrap: balance; }
+      .subtitle { font-size: clamp(1rem, 3.3vw, 1.4rem); }
+      .wave { grid-row: 1; }
+      .intro > p { grid-column: 1 / -1; max-width: none; }
+      .chart-section { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; padding: 1.5rem 0 2rem; }
+      .chart-wrapper { min-height: 19rem; }
+      .chart-section > .copy { display: contents; }
+      .chart-legend { order: 1; margin-top: 0; }
+      .description { margin-top: -.5rem; }
     }
-
-    @media (max-width: 32rem) {
-      :root {
-        --divider-gap: 2rem;
-      }
-
-      header {
-        grid-template-columns: minmax(0, 1fr);
-        gap: 1rem;
-        padding: 1.5rem 0 var(--divider-gap);
-      }
-
-      h1 {
-        font-size: 1.625rem;
-      }
-
-      .subtitle {
-        font-size: .875rem;
-      }
+    @media (max-width: 36rem) {
+      nav { font-size: .8125rem; padding: 1.25rem 0; gap: .875rem; }
+      .mark { font-size: 1.625rem; }
+      .intro { padding: 1.5rem 0 2.25rem; gap: 1.25rem .5rem; }
+      .subtitle { font-size: clamp(.875rem, 4vw, 1.125rem); }
+      .external { gap: .25rem; }
+      details { position: static; }
+      #chartLinks { top: 3.75rem; right: 5vw; }
+      .bar-labels .package-label { font-size: .75rem; }
+      .wave { stroke-width: 2.9; }
+      footer div { width: 100%; }
     }
   </style>
 </head>
 
-<body>
+<body id="top">
   <header>
-    <div>
-      <h1>Top of The Hops</h1>
-      <p class="subtitle">Weekly Homebrew trends</p>
+    <nav aria-label="Main">
+      <a class="mark" href="/" aria-label="Gergely Dervarics">GD</a>
+      <a href="/#projects">← All projects</a>
+      <details hidden>
+        <summary>Charts</summary>
+        <div id="chartLinks"></div>
+      </details>
+      <a class="external" href="https://github.com/greg76/toth">GitHub</a>
+    </nav>
+    <div class="intro">
+      <div>
+        <h1>Top of The Hops</h1>
+        <p class="subtitle">Weekly Homebrew trends</p>
+      </div>
+      <svg class="wave" viewBox="-2 -2 364 220" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2"></svg>
+      <p>Track which Homebrew packages are gaining ground. Each weekly snapshot counts installs over the previous 30 days.</p>
     </div>
-    <p class="intro">
-      Track which Homebrew packages are gaining ground. Weekly snapshots show 30-day install counts.
-    </p>
   </header>
 
   <main>
@@ -288,10 +266,25 @@
       </svg>
       View on GitHub
     </a>
+    <a href="#top">Back to top ↑</a>
     <div>Last updated: <time id="lastUpdated"></time></div>
   </footer>
 
   <script>
+    // A family of curves echoing the portfolio's line drawing.
+    const wave = document.querySelector(".wave");
+    const CURVE_COUNT = 24;
+    for (let i = 0; i < CURVE_COUNT; i++) {
+      const t = i / (CURVE_COUNT - 1);
+      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      const start = 137 + 73 * t;
+      const end = 5 + 95 * t;
+      path.setAttribute("d", `M0 ${start}
+        C${80 + 90 * t} ${start} ${65 + 20 * t} ${5 + 180 * t} 180 ${100 + 15 * t}
+        S${300 - 80 * t} ${end} 360 ${end}`);
+      wave.append(path);
+    }
+
     const CHARTS_URL = "charts.json";
     const THOUSAND = 1_000;
     const MILLION = 1_000_000;
@@ -299,11 +292,15 @@
     const BAR_CATEGORY_PERCENTAGE = 0.8;
     const BAR_PERCENTAGE = 0.8;
     const BAR_MAX_THICKNESS = 24;
-    // Alternate hues and lightness so neighboring ranks remain distinct.
+    // Datasets arrive in latest-rank order. Adjacent ranks vary in hue, lightness and shape.
     const COLORS = [
-      "#2166ac", "#b44c00", "#16734a", "#a62760", "#7450a2",
-      "#827000", "#007d87", "#b33b32", "#465784", "#875922"
+      "#d42e17", "#105bb4", "#ae7200", "#71359c", "#008960",
+      "#bb236f", "#0086aa", "#762338", "#657e12", "#22242b"
     ];
+    const MARKERS = ["circle", "rect", "triangle", "rectRot"];
+    const fullDate = new Intl.DateTimeFormat(undefined, {
+      day: "numeric", month: "short", year: "numeric", timeZone: "UTC"
+    });
 
     const theme = getComputedStyle(document.documentElement);
     const accent = theme.getPropertyValue("--accent").trim();
@@ -313,16 +310,10 @@
 
     const commonOptions = {
       responsive: true,
+      animation: false,
       maintainAspectRatio: false,
       plugins: {
-        legend: {
-          display: false,
-          labels: {
-            usePointStyle: true,
-            pointStyle: "circle",
-            padding: 20
-          }
-        },
+        legend: { display: false },
         tooltip: {
           backgroundColor: theme.getPropertyValue("--ink").trim(),
           titleColor: "#ffffff",
@@ -381,14 +372,13 @@
       return `${formatNumber(value)}${unit}`;
     }
 
-    function shortenCategoryLabel(value) {
-      const label = String(value);
-      if (label.length <= MAX_CATEGORY_LABEL_LENGTH) {
-        return label;
-      }
-
-      return `${label.slice(0, MAX_CATEGORY_LABEL_LENGTH - 1)}…`;
+    function barName(label) {
+      return label.split("/").at(-1);
     }
+
+    const tickDate = new Intl.DateTimeFormat(undefined, {
+      month: "short", day: "numeric", timeZone: "UTC"
+    });
 
     function mergeOptions(chart) {
       const supplied = chart.config.options || {};
@@ -415,10 +405,15 @@
               },
               y: {
                 ...commonOptions.scales.x,
+                // Reserve room for the external link arrow on the HTML labels.
+                afterFit(scale) {
+                  scale.width = Math.min(scale.width + 22, scale.chart.width * .48);
+                },
                 ticks: {
                   ...commonOptions.scales.x.ticks,
+                  color: "transparent",
                   callback(value) {
-                    return shortenCategoryLabel(this.getLabelForValue(value));
+                    return barName(this.getLabelForValue(value)).slice(0, MAX_CATEGORY_LABEL_LENGTH);
                   }
                 }
               }
@@ -435,6 +430,16 @@
               }
             },
             scales: {
+              x: {
+                ticks: {
+                  ...commonOptions.scales.x.ticks,
+                  maxRotation: 0,
+                  maxTicksLimit: 9,
+                  callback(value) {
+                    return tickDate.format(new Date(this.getLabelForValue(value)));
+                  }
+                }
+              },
               y: {
                 ...commonOptions.scales.y,
                 type: "logarithmic",
@@ -480,8 +485,9 @@
                 borderColor: context.dataset.borderColor || context.dataset.backgroundColor,
                 backgroundColor: context.dataset.borderColor || context.dataset.backgroundColor
               }),
-              labelPointStyle: () => ({ pointStyle: "circle", rotation: 0 }),
+              labelPointStyle: ({ dataset }) => ({ pointStyle: dataset.pointStyle || "rect", rotation: 0 }),
               label: context => {
+                if (!isBar) return `  ${context.dataset.label}: ${context.raw.toLocaleString()}`;
                 const label = context.dataset.label || "Value";
                 return `  ${label}: ${formatValue(context.raw, label)}`;
               },
@@ -524,10 +530,13 @@
               borderColor: dataset.borderColor || COLORS[index % COLORS.length],
               backgroundColor: dataset.backgroundColor || "transparent",
               data: dataset.data.map(value => value === 0 ? null : value),
-              borderWidth: dataset.borderWidth ?? 2.5,
-              pointRadius: dataset.pointRadius ?? 3,
+              borderWidth: dataset.borderWidth ?? 2,
+              pointStyle: MARKERS[index % MARKERS.length],
+              pointBackgroundColor: theme.getPropertyValue("--paper").trim(),
+              pointBorderWidth: 1.75,
+              pointRadius: dataset.pointRadius ?? 3.5,
               pointHoverRadius: dataset.pointHoverRadius ?? 6,
-              tension: dataset.tension ?? 0.35
+              tension: dataset.tension ?? 0
             })
       }));
     }
@@ -541,137 +550,149 @@
       }
     }
 
-    let closePackageDetails;
-
-    function packageDetails(chart, panel) {
-      const popup = document.createElement("div");
-      popup.className = "package-popover";
-      popup.id = `${chart.id}-package-details`;
-      popup.setAttribute("role", "region");
-      popup.setAttribute("aria-label", "Package details");
-      popup.hidden = true;
-      panel.append(popup);
-      let activeButton;
-      let closeTimer;
-
-      function hide() {
-        clearTimeout(closeTimer);
-        popup.hidden = true;
-        if (closePackageDetails === hide) closePackageDetails = null;
-        activeButton?.setAttribute("aria-expanded", "false");
-      }
-
-      function scheduleHide() {
-        clearTimeout(closeTimer);
-        closeTimer = setTimeout(() => {
-          if (!popup.matches(":hover") && !popup.contains(document.activeElement) &&
-              !activeButton?.matches(":hover") && activeButton !== document.activeElement) hide();
-        }, 180);
-      }
-
-      function show(button, label) {
-        clearTimeout(closeTimer);
-        if (closePackageDetails !== hide) closePackageDetails?.();
-        closePackageDetails = hide;
-        activeButton?.setAttribute("aria-expanded", "false");
-        activeButton = button;
-        button.setAttribute("aria-expanded", "true");
-        button.after(popup);
-        popup.replaceChildren();
-        const packageName = label.replace(/ \((?:formula|cask)\)$/, "");
-        const packages = chart.packages?.[label] || [];
-        const shared = field => packages.every(pkg => pkg[field] === packages[0]?.[field])
-          ? packages[0]?.[field] : null;
-        const pkg = packages.find(pkg => pkg.name === packageName) || {
-          description: shared("description"),
-          homepage: shared("homepage")
-        };
-        const heading = document.createElement("h3");
-        const homepage = safeHomepage(pkg.homepage);
-        if (homepage) {
-          const link = document.createElement("a");
-          link.href = homepage;
-          link.target = "_blank";
-          link.rel = "noopener noreferrer";
-          link.textContent = packageName;
-          const icon = document.createElement("span");
-          icon.setAttribute("aria-hidden", "true");
-          icon.textContent = " ↗";
-          link.append(icon);
-          heading.append(link);
-        } else {
-          heading.textContent = packageName;
-        }
-        const kind = shared("kind");
-        if (kind === "formula" || kind === "cask") {
-          const badge = document.createElement("span");
-          badge.className = "package-kind";
-          badge.textContent = kind;
-          heading.append(badge);
-        }
-        popup.append(heading);
-        if (pkg.description) {
-          const description = document.createElement("p");
-          description.textContent = pkg.description;
-          popup.append(description);
-        }
-        popup.hidden = false;
-        const rect = button.getBoundingClientRect();
-        const width = popup.offsetWidth;
-        const height = popup.offsetHeight;
-        popup.style.left = `${Math.max(12, Math.min(rect.left, window.innerWidth - width - 12))}px`;
-        popup.style.top = `${Math.max(12, rect.bottom + height + 8 < window.innerHeight
-          ? rect.bottom + 8 : rect.top - height - 8)}px`;
-      }
-
-      popup.addEventListener("pointerenter", () => clearTimeout(closeTimer));
-      popup.addEventListener("pointerleave", scheduleHide);
-      popup.addEventListener("focusout", scheduleHide);
-      panel.addEventListener("keydown", event => {
-        if (event.key === "Escape" && !popup.hidden) {
-          activeButton?.focus();
-          hide();
-        }
-      });
-      document.addEventListener("pointerdown", event => {
-        if (!popup.contains(event.target) && event.target !== activeButton &&
-            !activeButton?.contains(event.target)) hide();
-      });
-      window.addEventListener("scroll", hide, { passive: true });
-      window.addEventListener("resize", hide);
-
-      return (label, color) => {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "package-label";
-        button.setAttribute("aria-label", `${label}: package details`);
-        button.setAttribute("aria-controls", popup.id);
-        button.setAttribute("aria-expanded", "false");
-        if (color) {
-          const dot = document.createElement("span");
-          dot.className = "legend-dot";
-          dot.style.backgroundColor = color;
-          button.append(dot);
-        }
-        button.append(document.createTextNode(shortenCategoryLabel(label)));
-        button.addEventListener("pointerenter", () => show(button, label));
-        button.addEventListener("pointerleave", scheduleHide);
-        button.addEventListener("focus", () => show(button, label));
-        button.addEventListener("focusout", scheduleHide);
-        button.addEventListener("click", () => show(button, label));
-        return button;
+    function packageInfo(chart, label) {
+      const name = label.replace(/ \((?:formula|cask)\)$/, "");
+      const packages = chart.packages?.[label] || [];
+      const shared = field => packages.every(pkg => pkg[field] === packages[0]?.[field])
+        ? packages[0]?.[field] : null;
+      const pkg = packages.find(pkg => pkg.name === name) || {
+        description: shared("description"),
+        homepage: shared("homepage")
       };
+      return { name, description: pkg.description, homepage: safeHomepage(pkg.homepage) };
     }
 
-    function packageLabelsPlugin(chart, wrapper, legend, makeButton) {
+    function positionTooltip(row, tooltip) {
+      const gap = 12;
+      const rect = row.getBoundingClientRect();
+      const available = window.innerWidth - rect.right - 2 * gap;
+      const minTooltipWidth = 160;
+      const fitsBeside = available >= minTooltipWidth;
+      tooltip.style.maxWidth = fitsBeside ? `${available}px` : "";
+      const height = tooltip.offsetHeight;
+      const bottom = window.innerHeight - height - gap;
+      const above = rect.top - height - gap;
+      let top = above >= gap ? above : rect.bottom + gap;
+      if (fitsBeside) {
+        tooltip.style.left = `${rect.right + gap}px`;
+        // Keep the hovered bar visible below or above its tooltip.
+        if (!row.closest(".bar-labels")) top = (rect.top + rect.bottom - height) / 2;
+      } else {
+        // On narrow screens, leave the whole list clear whenever possible.
+        const list = row.parentElement.getBoundingClientRect();
+        tooltip.style.left = `${window.innerWidth - tooltip.offsetWidth - gap}px`;
+        if (list.top >= height + 2 * gap) top = list.top - height - gap;
+        else if (list.bottom + gap <= bottom) top = list.bottom + gap;
+      }
+      tooltip.style.top = `${Math.max(gap, Math.min(top, bottom))}px`;
+    }
+
+    let activeRow;
+
+    function hideTooltip() {
+      if (!activeRow) return;
+      const row = activeRow;
+      activeRow = null;
+      row.querySelector(".package-tooltip").hidden = true;
+      Chart.getChart(row.closest("article").querySelector("canvas"))?.draw();
+    }
+
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape") hideTooltip();
+    });
+    document.addEventListener("pointerdown", event => {
+      if (!activeRow?.contains(event.target)) hideTooltip();
+    });
+    window.addEventListener("scroll", hideTooltip, { passive: true });
+    window.addEventListener("resize", hideTooltip);
+
+    function packageLabel(chart, label, index) {
+      const { name, description, homepage } = packageInfo(chart, label);
+      const row = document.createElement("div");
+      row.className = "package-label";
+      const tooltip = document.createElement("div");
+      tooltip.id = `${chart.id}-details-${index}`;
+      tooltip.className = "package-tooltip";
+      tooltip.setAttribute("role", "tooltip");
+      tooltip.hidden = true;
+      const heading = document.createElement("strong");
+      heading.textContent = name;
+      tooltip.append(heading);
+      if (description) {
+        const text = document.createElement("p");
+        text.textContent = description;
+        tooltip.append(text);
+      }
+
+      const title = document.createElement(homepage ? "a" : "span");
+      title.className = "package-title";
+      title.setAttribute("aria-describedby", tooltip.id);
+      if (homepage) {
+        title.classList.add("external");
+        title.href = homepage;
+        title.target = "_blank";
+        title.rel = "noopener noreferrer";
+        title.setAttribute("aria-label", `${label} homepage (opens in a new tab)`);
+      } else {
+        title.tabIndex = 0;
+      }
+      const text = document.createElement("span");
+      text.className = "package-name";
+      text.textContent = chart.config.type === "bar" ? barName(label) : label;
+      title.append(text);
+      row.append(title, tooltip);
+
+      function show() {
+        if (activeRow === row) return;
+        hideTooltip();
+        activeRow = row;
+        tooltip.hidden = false;
+        positionTooltip(row, tooltip);
+        Chart.getChart(row.closest("article").querySelector("canvas"))?.draw();
+      }
+      row.addEventListener("pointerenter", show);
+      row.addEventListener("pointerleave", event => {
+        if (activeRow === row && event.pointerType !== "touch") hideTooltip();
+      });
+      row.addEventListener("focusin", show);
+      row.addEventListener("focusout", event => {
+        if (activeRow === row && !row.contains(event.relatedTarget)) hideTooltip();
+      });
+      return row;
+    }
+
+    function packageLabelsPlugin(chart, wrapper, legend, datasets) {
       const isBar = chart.config.type === "bar";
-      const labels = isBar ? chart.config.data.labels : chart.config.data.datasets.map(d => d.label);
-      const buttons = labels.map((label, index) => {
-        const button = makeButton(label, isBar ? null :
-          chart.config.data.datasets[index].borderColor || COLORS[index % COLORS.length]);
+      const labels = isBar ? chart.config.data.labels : datasets.map(d => d.label);
+      if (!isBar) {
+        const heading = document.createElement("div");
+        heading.className = "legend-heading";
+        const date = chart.config.data.labels.at(-1);
+        heading.textContent = "30-day installs";
+        const snapshot = document.createElement("time");
+        snapshot.dateTime = date;
+        snapshot.textContent = fullDate.format(new Date(date));
+        heading.append(snapshot);
+        legend.append(heading);
+      }
+      const rows = labels.map((label, index) => {
+        const row = packageLabel(chart, label, index);
         if (!isBar) {
+          const latest = chart.config.data.datasets[index].data.at(-1);
+          const count = document.createElement("span");
+          count.className = "count";
+          count.textContent = latest == null ? "—" : latest.toLocaleString();
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "line-toggle";
           button.setAttribute("aria-pressed", "true");
-          button.setAttribute("aria-label", `${label}: toggle line; hover or focus for package details`);
+          button.setAttribute("aria-label", `Toggle ${label} line`);
+          const marker = document.createElement("span");
+          marker.className = `marker ${datasets[index].pointStyle}`;
+          marker.style.backgroundColor = datasets[index].borderColor;
+          button.append(marker);
+          row.prepend(button);
+          row.append(count);
           button.addEventListener("click", () => {
             const instance = Chart.getChart(wrapper.querySelector("canvas"));
             const visible = instance.isDatasetVisible(index);
@@ -680,22 +701,35 @@
             instance.update();
           });
         }
-        legend.append(button);
-        return button;
+        legend.append(row);
+        return row;
       });
       return {
         id: "packageLabels",
+        beforeDatasetsDraw(instance) {
+          if (isBar) return;
+          const index = rows.indexOf(activeRow);
+          this.highlight = index >= 0 && instance.isDatasetVisible(index) ? index : -1;
+        },
+        beforeDatasetDraw(instance, { index }) {
+          if (isBar) return;
+          instance.ctx.save();
+          if (this.highlight >= 0 && this.highlight !== index) instance.ctx.globalAlpha = .17;
+        },
+        afterDatasetDraw(instance) {
+          if (!isBar) instance.ctx.restore();
+        },
         afterLayout(instance) {
           if (!isBar) return;
           const scale = instance.scales.y;
-          buttons.forEach(button => { button.hidden = true; });
+          rows.forEach(row => { row.hidden = true; });
           scale.ticks.forEach((tick, tickIndex) => {
-            const button = buttons[tick.value];
-            if (!button) return;
-            button.hidden = false;
-            button.style.left = `${scale.left}px`;
-            button.style.width = `${Math.max(0, scale.width - 10)}px`;
-            button.style.top = `${scale.getPixelForTick(tickIndex)}px`;
+            const row = rows[tick.value];
+            if (!row) return;
+            row.hidden = false;
+            row.style.left = `${scale.left}px`;
+            row.style.width = `${Math.max(0, scale.width - 10)}px`;
+            row.style.top = `${scale.getPixelForTick(tickIndex)}px`;
           });
         }
       };
@@ -704,8 +738,10 @@
     function createChartSection(chart) {
       const section = document.createElement("article");
       section.className = "chart-section";
+      section.id = chart.id;
 
       const copy = document.createElement("div");
+      copy.className = "copy";
 
       const title = document.createElement("h2");
       title.textContent = chart.title;
@@ -722,23 +758,43 @@
       wrapper.className = "chart-wrapper";
 
       const canvas = document.createElement("canvas");
-      canvas.id = chart.id;
+      canvas.id = chart.id + "-chart";
       canvas.setAttribute("aria-label", chart.title);
       wrapper.append(canvas);
 
-      const panel = document.createElement("div");
-      panel.className = "chart-panel";
       const legend = document.createElement("div");
-      legend.className = chart.config.type === "bar" ? "bar-labels" : "chart-legend";
-      if (chart.config.type === "bar") {
-        wrapper.append(legend);
-        panel.append(wrapper);
-      } else {
-        panel.append(legend, wrapper);
-      }
-      const makeButton = packageDetails(chart, panel);
-      section.append(copy, panel);
-      return { section, canvas, wrapper, legend, makeButton };
+      const isBar = chart.config.type === "bar";
+      legend.className = isBar ? "bar-labels" : "chart-legend";
+      if (isBar) wrapper.append(legend);
+      else copy.append(legend);
+      section.append(copy, wrapper);
+      return { section, canvas, wrapper, legend };
+    }
+
+    function setupNavigation(charts) {
+      const menu = document.querySelector("nav details");
+      const links = document.getElementById("chartLinks");
+      charts.forEach(chart => {
+        const link = document.createElement("a");
+        link.href = `#${chart.id}`;
+        link.textContent = chart.title;
+        links.append(link);
+      });
+      menu.hidden = false;
+      menu.addEventListener("focusout", event => {
+        if (event.relatedTarget && !menu.contains(event.relatedTarget)) menu.open = false;
+      });
+      document.addEventListener("click", event => {
+        if (!menu.contains(event.target) || links.contains(event.target)) menu.open = false;
+      });
+      menu.addEventListener("keydown", event => {
+        if (event.key === "Escape") {
+          menu.open = false;
+          menu.querySelector("summary").focus();
+        }
+      });
+      // Fragment links can arrive before the chart data.
+      if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
     }
 
     function renderCharts(charts) {
@@ -755,16 +811,17 @@
       }
       chartList.replaceChildren(fragment);
 
-      renderedCharts.forEach(({ canvas, wrapper, legend, makeButton }, index) => {
+      renderedCharts.forEach(({ canvas, wrapper, legend }, index) => {
         const chart = charts[index];
+        const datasets = styledDatasets(chart);
         new Chart(canvas, {
           type: chart.config.type,
           data: {
             ...chart.config.data,
-            datasets: styledDatasets(chart)
+            datasets
           },
           options: mergeOptions(chart),
-          plugins: [packageLabelsPlugin(chart, wrapper, legend, makeButton)]
+          plugins: [packageLabelsPlugin(chart, wrapper, legend, datasets)]
         });
       });
     }
@@ -790,14 +847,11 @@
 
         const lastUpdated = document.getElementById("lastUpdated");
         lastUpdated.dateTime = payload.generatedAt;
-        lastUpdated.textContent = generatedAt.toLocaleDateString(undefined, {
-          day: "numeric",
-          month: "short",
-          year: "numeric"
-        });
+        lastUpdated.textContent = fullDate.format(generatedAt);
 
         await document.fonts.ready;
         renderCharts(payload.charts);
+        setupNavigation(payload.charts);
       } catch (error) {
         console.error(error);
         chartList.replaceChildren();
