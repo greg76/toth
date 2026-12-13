@@ -73,6 +73,7 @@ class SqlCategoryTests(unittest.TestCase):
         shells = {self.package(name, None) for name in
                   ('nushell', 'ksh93', 'elvish', 'powershell')}
         shells.add(self.package('bash', 'Bourne-Again SHell, a UNIX shell'))
+        self.package('shellspec', 'BDD unit testing framework for dash, bash, ksh, zsh and all POSIX shells')
         self.assertEqual(self.members('Command-line shells'), shells)
 
         runtime = self.package('runtime', 'Agent runtime')
@@ -82,6 +83,18 @@ class SqlCategoryTests(unittest.TestCase):
         self.package('code-assistant', 'AI assistant')
         self.package('scanner', 'AI assistant scanner')
         self.assertEqual(self.members('General-purpose Agents & Harnesses'), {runtime, assistant})
+
+    def test_search_tools_match_curated_formula_names(self):
+        selected = {
+            self.package('ack', 'Search tool like grep, but optimized for programmers'),
+            self.package('grep', 'GNU grep, egrep and fgrep'),
+            self.package('sk', None),
+        }
+        self.package('sk', 'Unrelated app with the same name', kind=1)
+        self.package('skim', 'PDF reader and note-taking application', kind=1)
+        self.package('pgvector', 'Open-source vector similarity search for Postgres')
+        self.package('trufflehog', 'Find and verify credentials')
+        self.assertEqual(self.members('Search tools'), selected)
 
     def test_category_join_preserves_kind_tap_and_version_identity(self):
         selected = {

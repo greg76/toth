@@ -404,10 +404,11 @@ CATEGORY_FILTERS = {
         AND name <> 'google-gemini' AND name NOT LIKE '%coding%' AND name NOT LIKE '%code%'
     """,
     "LLM runners": r"""
-        description REGEXP '(?i)^(?!.*(?:token|dictation)).*LLM.*'
-        OR description REGEXP '(?i)^.*offline ai.*'
-        OR description REGEXP '(?i)^(?!.*token).*large language model.*'
-        OR name = 'mlx'
+        (description REGEXP '(?i)^(?!.*(?:token|dictation)).*LLM.*'
+         OR description REGEXP '(?i)^.*offline ai.*'
+         OR description REGEXP '(?i)^(?!.*token).*large language model.*'
+         OR name IN ('mlx', 'lm-studio-bionic'))
+        AND name <> 'open-code-review'
     """,
     "Diagrams as code": r"""
         names.kind_id = 0 AND (
@@ -440,10 +441,15 @@ CATEGORY_FILTERS = {
         AND name <> 'vte3'
     """,
     "Command-line shells": r"""
-        description REGEXP '(?i)(?=.*(?:unix|posix|berkeley))(?=.*shell)'
-        OR name IN ('nushell', 'ksh93', 'elvish', 'powershell')
+        (description REGEXP '(?i)(?=.*(?:unix|posix|berkeley))(?=.*shell)'
+         OR name IN ('nushell', 'ksh93', 'elvish', 'powershell'))
+        AND name <> 'shellspec'
     """,
-    "Search tools": r"description REGEXP '(?i)^(?!.*(?:backend)).*search|find.*'",
+    "Search tools": """
+        names.kind_id = 0
+        AND name IN ('ack', 'ast-grep', 'fd', 'findutils', 'fzf', 'grep',
+                     'ripgrep', 'sk', 'the_silver_searcher', 'ugrep')
+    """,
     "Compression tools": r"""
         description REGEXP '(?i)^(?!.*(?:image)).*compression.*'
         OR description REGEXP '(?i)archiver'
@@ -658,7 +664,7 @@ def get_chart_data() -> list[ChartData]:
             title="Search tools",
             chart_type=ChartType.LINE,
             df=pd.read_sql_query(category_query("Search tools"), conn),
-            description="Command-line tools for finding files, searching code and filtering results. Often faster and more convenient than the traditional Unix tools.",
+            description="Selected command-line tools for finding files, searching text and code, and filtering results interactively.",
         )
     )
 
