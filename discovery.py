@@ -153,46 +153,61 @@ display(df_email_clients)
 # Established reference tools (summaries, not necessarily Homebrew descriptions):
 # Hugo: configurable static site generator.
 # Zola: static site generator with templates, Sass, and content processing built in.
+# Zensical: static site generator for project documentation.
 # Jekyll: generates static websites and blogs from text files and templates.
 # Eleventy: static site generator supporting multiple template languages.
 # Gatsby: React-based framework for generating static websites.
 # Hexo: blog framework that generates static websites from Markdown.
 # Pelican: Python static site generator for blogs and other websites.
 #
-# Database exploration: explicit static-site wording, broader website/blog
-# generation wording, and Markdown/documentation searches all found Hugo and
-# Zola as general-purpose static site generators. The other reference tools
-# above have no entries. MkDocs and sphinx-doc are documentation generators;
-# astro here is an unrelated Airflow tool. Neither names nor Markdown alone
-# reliably identify this category.
-#
 # Match site/blog wording together with generation wording in either order.
-# This discovers similarly described tools without a package-name allowlist.
-# Descriptions that only say "framework" or "publishing" may be missed;
-# results are candidates for review, not a complete inventory.
+# Names and Markdown alone do not identify static site generators.
 static_site_subject = r"\b(?:static[\s-]+(?:web[\s-]*)?sites?|blogs?|blogging)\b"
 static_site_generation = r"\bgenerat(?:or|ors|e|es|ing|ion)\b"
-static_site_pattern = (
-    rf"(?i){static_site_subject}.*{static_site_generation}"
-    rf"|{static_site_generation}.*{static_site_subject}"
+static_site_pattern = re.compile(
+    rf"{static_site_subject}.*{static_site_generation}"
+    rf"|{static_site_generation}.*{static_site_subject}",
+    re.IGNORECASE,
 )
 
-query = """
-SELECT names.name, names.description, names.homepage,
-       COALESCE(totals.total_count, 0) AS total_count
-FROM names
-LEFT JOIN (
-    SELECT name_id, SUM(count) AS total_count
-    FROM counts
-    GROUP BY name_id
-) AS totals ON totals.name_id = names.name_id
-WHERE names.description REGEXP ?
-ORDER BY total_count DESC, names.name, names.kind_id
-"""
-# Follow the menubar block's ranking. These are sums of overlapping rolling
-# 30-day snapshots, not distinct installs over the whole observation period.
-df_static_site_generators = pd.read_sql_query(
-    query, conn, params=(static_site_pattern,)
+# Search the current catalogs so new packages can appear before their first
+# archived count. Sum the full rolling snapshots, including counts below the
+# SQLite cutoff. The windows overlap, so the sum is for ranking.
+static_site_records = []
+for kind in KIND_SPECS:
+    packages = current_catalog(kind)
+    identity = "token" if kind.name == "cask" else "name"
+    candidates = {}
+    for name, matches in packages.items():
+        if len(matches) != 1:
+            continue
+        package = matches[0]
+        if package[identity] != name or package.get("disabled") is not False:
+            continue
+        description = package.get("desc") or ""
+        if static_site_pattern.search(description):
+            candidates[name] = (description, package.get("homepage") or "")
+
+    totals = {}
+    for path in DUMPS_DIR.glob(f"*{kind.name}.zst"):
+        for item in read_dump(path)["items"]:
+            matches = packages.get(item[kind.name], [])
+            if len(matches) != 1:
+                continue
+            name = matches[0][identity]
+            if name in candidates:
+                totals[name] = totals.get(name, 0) + parse_num(item["count"])
+
+    for name, (description, homepage) in candidates.items():
+        static_site_records.append((name, description, homepage, kind.name, totals.get(name)))
+
+df_static_site_generators = (
+    pd.DataFrame(
+        static_site_records, columns=["name", "description", "homepage", "kind", "total_count"]
+    )
+    .astype({"total_count": "Int64"})
+    .sort_values(["total_count", "name", "kind"], ascending=[False, True, True])
+    .reset_index(drop=True)
 )
 display(df_static_site_generators)
 

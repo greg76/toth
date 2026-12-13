@@ -69,7 +69,7 @@ python charts.py > docs/charts.json
 
 In bar charts and line-chart legends, package names marked ↗ open the package homepage in a new tab. Hover over a label or focus it with the keyboard to see the full package name and any available description. Click the colored marker next to a name to hide or show its line. Combined version series use the base package metadata when available; otherwise they show only metadata shared by all versions.
 
-Chart generation and notebook description searches read SQLite without network access. If the database is lost, stats dumps restore counts; metadata must be recovered from a committed database or fetched again.
+Chart generation reads SQLite offline. The email client, static website generator, and game searches in `discovery.py` use the current Homebrew catalogs and local snapshots. If the database is lost, stats dumps restore counts. Recover metadata from a committed database or fetch it again.
 
 ## Database
 

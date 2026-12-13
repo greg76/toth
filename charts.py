@@ -357,6 +357,7 @@ CLOUD_CLI_PACKAGES = {
     "upcloudltd/tap/upcloud-cli": "UpCloud",
     "exoscale/tap/exoscale-cli": "Exoscale",
     "karanocave/koocli/koocli": "Huawei Cloud",
+    "cloudflare-cli": "Cloudflare",
     "wrangler": "Cloudflare Developer Platform",
     "railway": "Railway",
     "vercel": "Vercel",
