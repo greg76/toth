@@ -30,7 +30,7 @@ def current_catalog(kind: KindSpec) -> dict[str, list[dict]]:
     return metadata_index(catalog, kind)
 
 
-def top_trend(df: DataFrame, title: str | None = None) -> None:
+def top_trend(df: DataFrame, title: str | None = None, *, log_scale: bool = False) -> None:
     df["date"] = pd.to_datetime(df["date"], format="%Y%m%d")
     latest_date = df["date"].max()
 
@@ -53,6 +53,8 @@ def top_trend(df: DataFrame, title: str | None = None) -> None:
         dashes=False,
     )
     ax.legend(loc="upper left", bbox_to_anchor=(1.02, 1))
+    if log_scale:
+        ax.set_yscale("log")
     ax.yaxis.set_major_formatter(EngFormatter())
     plt.xticks(rotation=90)
     plt.ylabel("Installs")
@@ -327,3 +329,62 @@ LIMIT 10
 # Rank by summed snapshots, as in the discovery blocks above.
 df_git_packages = pd.read_sql_query(query, conn)
 display(df_git_packages)
+
+
+# %% top 25 formulae matching resource and monitoring descriptions
+
+# Use the full 30-day snapshot to include formulae below SQLite's cutoff.
+monitor_subject = re.compile(
+    r"\b(?:resources?|apple silicon|perf(?:ormance)?|process(?:es)?|activity)\b",
+    re.IGNORECASE,
+)
+monitor_tool = re.compile(r"\b(?:monitors?|viewers?)\b", re.IGNORECASE)
+monitor_formula_kind = next(kind for kind in KIND_SPECS if kind.name == "formula")
+monitor_snapshot = read_dump(max(DUMPS_DIR.glob("*formula.zst")))
+monitor_catalog = current_catalog(monitor_formula_kind)
+monitor_records = []
+for item in monitor_snapshot["items"]:
+    matches = monitor_catalog.get(item[monitor_formula_kind.name], [])
+    if len(matches) != 1 or matches[0].get("disabled") is not False:
+        continue
+    formula = matches[0]
+    description = formula.get("desc") or ""
+    if (
+        formula["name"] != "csview"
+        and monitor_subject.search(description)
+        and monitor_tool.search(description)
+    ):
+        monitor_records.append((formula["name"], description, parse_num(item["count"])))
+
+df_monitor_formulae = (
+    pd.DataFrame(monitor_records, columns=["name", "description", "count"])
+    .groupby(["name", "description"], as_index=False)
+    .sum()
+    .sort_values(["count", "name"], ascending=[False, True])
+    .head(25)
+    .reset_index(drop=True)
+)
+display(df_monitor_formulae)
+
+monitor_top_names = set(df_monitor_formulae.head(10)["name"])
+monitor_history = []
+if monitor_top_names:
+    for path in sorted(DUMPS_DIR.glob("*formula.zst")):
+        date = path.stem.removesuffix(monitor_formula_kind.name)
+        for item in read_dump(path)["items"]:
+            matches = monitor_catalog.get(item[monitor_formula_kind.name], [])
+            if len(matches) != 1 or matches[0]["name"] not in monitor_top_names:
+                continue
+            monitor_history.append((date, matches[0]["name"], parse_num(item["count"])))
+
+if monitor_history:
+    df_monitor_history = (
+        pd.DataFrame(monitor_history, columns=["date", "name", "count"])
+        .groupby(["date", "name"], as_index=False)
+        .sum()
+    )
+    top_trend(
+        df_monitor_history[df_monitor_history["count"] > 0].copy(),
+        "Top 10 monitoring formulae · 30-day installs on request",
+        log_scale=True,
+    )
