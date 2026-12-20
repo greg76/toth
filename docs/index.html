@@ -181,7 +181,21 @@
       overflow-wrap: anywhere;
       pointer-events: none;
     }
-    .package-tooltip strong { font-weight: 600; }
+    .package-tooltip-heading {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: .25rem .5rem;
+    }
+    .package-tooltip-heading strong { min-width: 0; font-weight: 600; }
+    .package-kind {
+      padding: 0 .25rem;
+      border: 1px solid var(--grid-line);
+      color: var(--muted);
+      font: .625rem/1.4 var(--mono);
+      letter-spacing: .04em;
+      text-transform: uppercase;
+    }
     .package-tooltip p { margin-top: .25rem; color: var(--muted); }
 
     .loading, .error { padding: 1.5rem 0; border-top: 1px solid; color: var(--muted); }
@@ -559,7 +573,8 @@
         description: shared("description"),
         homepage: shared("homepage")
       };
-      return { name, description: pkg.description, homepage: safeHomepage(pkg.homepage) };
+      const kinds = ["formula", "cask"].filter(kind => packages.some(pkg => pkg.kind === kind));
+      return { name, description: pkg.description, homepage: safeHomepage(pkg.homepage), kinds };
     }
 
     function positionTooltip(row, tooltip) {
@@ -607,7 +622,7 @@
     window.addEventListener("resize", hideTooltip);
 
     function packageLabel(chart, label, index) {
-      const { name, description, homepage } = packageInfo(chart, label);
+      const { name, description, homepage, kinds } = packageInfo(chart, label);
       const row = document.createElement("div");
       row.className = "package-label";
       const tooltip = document.createElement("div");
@@ -615,8 +630,17 @@
       tooltip.className = "package-tooltip";
       tooltip.setAttribute("role", "tooltip");
       tooltip.hidden = true;
-      const heading = document.createElement("strong");
-      heading.textContent = name;
+      const heading = document.createElement("div");
+      heading.className = "package-tooltip-heading";
+      const packageName = document.createElement("strong");
+      packageName.textContent = name;
+      heading.append(packageName);
+      for (const kind of kinds) {
+        const badge = document.createElement("span");
+        badge.className = "package-kind";
+        badge.textContent = kind;
+        heading.append(badge);
+      }
       tooltip.append(heading);
       if (description) {
         const text = document.createElement("p");

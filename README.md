@@ -15,7 +15,7 @@ The report currently covers things like code editors, coding agents and harnesse
   - Restore historical install counts from those snapshots when needed.
   - Refresh formula and cask display names, descriptions and homepage URLs in SQLite.
 - Build a set of curated categories by searching Homebrew package descriptions.
-- Generate the charts published in `docs/`.
+- Generate the charts published in `docs/`. **New entries** ranks up to ten packages that first appear in the latest complete analytics snapshot, including third-party taps and packages below 500 installs. First appearance can occur after a package was added to Homebrew.
 - Use [discovery.py](discovery.py) to explore topics and preview charts before publishing them with [charts.py](charts.py).
 - Use the [clustering notebook](clustering/clustering.py) to group packages by description and inspect the results.
 
@@ -34,7 +34,7 @@ pip install -r requirements.txt
 python fetch.py
 ```
 
-Use Python 3.14 or later. The committed `brew_stats.db` contains historical install counts and the latest metadata for each `(kind_id, name)`. Standard SQLite is used without an added compression module; Git handles repository compression. Raw statistics responses remain compressed in `dumps/`. Metadata responses are not archived separately.
+Use Python 3.14 or later. The committed `brew_stats.db` contains historical install counts and the latest metadata for each `(kind_id, name)`. Standard SQLite is used without an added compression module; Git handles repository compression. Raw statistics responses remain compressed in `dumps/`. Each successful metadata refresh records the official formula and cask names in `catalog_membership` for that UTC date. The first catalog snapshot serves as a baseline for tracking future additions.
 
 From the repository root, install the additional dependencies and run the clustering notebook.
 

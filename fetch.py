@@ -9,7 +9,7 @@ Each normal run does three things:
      database, with names normalized into their own table so the counts
      table only ever stores integers.
   3. Refreshes the latest package descriptions, display names and homepages.
-     Metadata is stored only in SQLite; no metadata dumps are written.
+     Records official catalog membership in SQLite with each metadata refresh.
 
 Usage:
     python fetch.py              # fetch today's data (or reuse today's dump
@@ -157,6 +157,13 @@ def init_db(conn: sqlite3.Connection) -> None:
         );
 
         CREATE INDEX IF NOT EXISTS idx_counts_name_id ON counts (name_id);
+
+        CREATE TABLE IF NOT EXISTS catalog_membership (
+            date TEXT NOT NULL,
+            kind_id INTEGER NOT NULL,
+            name TEXT NOT NULL,
+            PRIMARY KEY (date, kind_id, name)
+        ) WITHOUT ROWID;
         """
     )
     columns = {row[1] for row in conn.execute("PRAGMA table_info(names)")}
@@ -252,7 +259,17 @@ def update_metadata(conn: sqlite3.Connection, sources: dict, refreshed_at: str) 
         if isinstance(display, list):
             display = ", ".join(display)
         rows.append((display, item.get("desc"), item.get("homepage"), refreshed_at, name_id))
+    catalog_date = refreshed_at[:10]
     with conn:
+        conn.execute("DELETE FROM catalog_membership WHERE date = ?", (catalog_date,))
+        conn.executemany(
+            "INSERT INTO catalog_membership (date, kind_id, name) VALUES (?, ?, ?)",
+            (
+                (catalog_date, kind.kind_id, item["token" if kind.name == "cask" else "name"])
+                for kind in KIND_SPECS
+                for item in sources[kind.kind_id]
+            ),
+        )
         conn.executemany(
             """UPDATE names SET display_name=?, description=?, homepage=?,
                metadata_refreshed_at=? WHERE name_id=?""", rows

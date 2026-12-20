@@ -89,6 +89,19 @@ class PackageMetadataTests(unittest.TestCase):
         self.assertEqual(self.db.execute('SELECT name,description,homepage,metadata_refreshed_at FROM names').fetchall(),
                          [('same', 'New description', None, '2026-10-26T12:00:00Z')])
 
+    def test_catalog_snapshots_include_packages_without_install_counts(self):
+        sources = {0: [formula('old', aliases=['alias'])], 1: [cask('app')]}
+        update_metadata(self.db, sources, STAMP)
+        newer = {0: [formula('new')], 1: [cask('app')]}
+        update_metadata(self.db, newer, '2026-10-26T12:00:00Z')
+        update_metadata(self.db, newer, '2026-10-26T13:00:00Z')
+        self.assertEqual(self.db.execute(
+            'SELECT * FROM catalog_membership ORDER BY date, kind_id, name'
+        ).fetchall(), [
+            ('2026-10-20', 0, 'old'), ('2026-10-20', 1, 'app'),
+            ('2026-10-26', 0, 'new'), ('2026-10-26', 1, 'app'),
+        ])
+
     def test_export_keeps_kinds_taps_and_versions_attached_to_correct_series(self):
         self.seed([(0, 'same', 700), (1, 'same', 600), (0, 'tool@1', 550),
                    (0, 'tool@2', 650), (0, 'owner/tap/tool', 900)])
@@ -110,10 +123,9 @@ class PackageMetadataTests(unittest.TestCase):
                 )},
                 {row[0] for row in self.db.execute('SELECT name_id FROM names WHERE kind_id=0')},
             )
-            for query in (charts.QUERY_GAINERS, charts.QUERY_NEW_ENTRIES):
-                frame = pd.read_sql_query(query, self.db)
-                labels = list(frame.name)
-                self.assertEqual(len(labels), len(set(labels)))
+            frame = pd.read_sql_query(charts.QUERY_GAINERS, self.db)
+            labels = list(frame.name)
+            self.assertEqual(len(labels), len(set(labels)))
 
     def test_empty_description_category_can_be_exported(self):
         df = pd.DataFrame(columns=['date', 'name', 'count', 'package_ids'])

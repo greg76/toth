@@ -13,7 +13,7 @@ from typing import Any
 import pandas as pd
 from pandas.core.frame import DataFrame
 
-DB_PATH = Path(__file__).resolve().parent / "brew_stats.db"
+from fetch import DB_PATH, DUMPS_DIR, KIND_SPECS, parse_items, read_dump
 
 
 @lru_cache(maxsize=128)
@@ -71,18 +71,6 @@ WHERE (kind_id, name) IN (SELECT kind_id, name FROM top_names)
 ORDER BY date, name
 """
 
-
-QUERY_NEW_ENTRIES = f"""
-SELECT counts.date, names.name || CASE WHEN EXISTS (
-    SELECT 1 FROM names other WHERE other.name = names.name AND other.kind_id <> names.kind_id
-) THEN CASE names.kind_id WHEN 0 THEN ' (formula)' ELSE ' (cask)' END ELSE '' END AS name,
-    counts.count, CAST(counts.name_id AS TEXT) AS package_ids
-FROM counts JOIN names ON names.name_id = counts.name_id
-GROUP BY counts.name_id
-HAVING COUNT(*) = 1 AND MAX(counts.date) = ({QUERY_LATEST_DATE})
-ORDER BY counts.count DESC, names.kind_id, names.name
-LIMIT 10;
-"""
 
 QUERY_GAINERS = """
 WITH last_two_dates AS (
@@ -316,15 +304,24 @@ def get_descriptions() -> dict[str, str]:
 
 
 def package_metadata(chart: ChartData) -> dict[str, list[dict]]:
-    if "package_ids" not in chart.df:
+    has_identities = {"package_name", "kind_id"}.issubset(chart.df.columns)
+    if not has_identities and "package_ids" not in chart.df:
         return {}
     rows = conn.execute(
         "SELECT name_id, kind_id, name, display_name, description, homepage, metadata_refreshed_at FROM names"
     )
     by_id = {str(row[0]): dict(zip(
         ("kind", "name", "display_name", "description", "homepage", "metadata_refreshed_at"),
-        (("formula", "cask")[row[1]], *row[2:])
+        (KIND_SPECS[row[1]].name, *row[2:])
     )) for row in rows}
+    if has_identities:
+        by_identity = {(item["kind"], item["name"]): item for item in by_id.values()}
+        result = {}
+        for row in chart.df.itertuples(index=False):
+            kind = KIND_SPECS[row.kind_id].name
+            identity = (kind, row.package_name)
+            result[row.name] = [by_identity.get(identity, {"kind": kind, "name": row.package_name})]
+        return result
     result = {}
     for label, group in chart.df.groupby(chart.category_column):
         ids = {value for cell in group["package_ids"] for value in str(cell).split(",")}
@@ -500,6 +497,47 @@ def _cloud_platform_chart_data() -> DataFrame:
 # --- actual list of charts ---
 #
 
+def new_entries(dumps_dir: Path = DUMPS_DIR) -> DataFrame:
+    """Rank packages first observed in the latest complete analytics snapshot."""
+    paths_by_kind = {
+        kind: {
+            path.name.removesuffix(f"{kind.name}.zst"): path
+            for path in dumps_dir.glob(f"*{kind.name}.zst")
+        }
+        for kind in KIND_SPECS
+    }
+    complete_dates = set.intersection(*(set(paths) for paths in paths_by_kind.values()))
+    columns = ["date", "name", "count", "package_name", "kind_id"]
+    if len(complete_dates) < 2:
+        return pd.DataFrame(columns=columns)
+
+    latest = max(complete_dates)
+    candidates = []
+    kinds_by_name: dict[str, set[int]] = {}
+    for kind, paths in paths_by_kind.items():
+        seen = set()
+        for day, path in sorted(paths.items()):
+            if day > latest:
+                break
+            for kind_id, name, count in parse_items(read_dump(path), kind, 0):
+                kinds_by_name.setdefault(name, set()).add(kind_id)
+                if day == latest and name not in seen:
+                    candidates.append((kind_id, name, count))
+                seen.add(name)
+
+    ranked = sorted(candidates, key=lambda row: (-row[2], row[0], row[1]))[:10]
+    return pd.DataFrame([
+        (
+            latest,
+            f"{name} ({KIND_SPECS[kind_id].name})" if len(kinds_by_name[name]) > 1 else name,
+            count,
+            name,
+            kind_id,
+        )
+        for kind_id, name, count in ranked
+    ], columns=columns)
+
+
 def get_chart_data() -> list[ChartData]:
     chart_data: list[ChartData] = []
 
@@ -520,8 +558,8 @@ def get_chart_data() -> list[ChartData]:
         ChartData(
             title="New entries",
             chart_type=ChartType.BAR,
-            df=pd.read_sql_query(QUERY_NEW_ENTRIES, conn),
-            description="Packages whose first recorded install count is in the latest snapshot, ranked by installs.",
+            df=new_entries(),
+            description="Packages that made their first appearance in our Homebrew analytics snapshots this week.",
         )
     )
 

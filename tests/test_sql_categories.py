@@ -1,10 +1,13 @@
 import sqlite3
 import unittest
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import pandas as pd
 
 import charts
-from fetch import init_db
+from fetch import init_db, write_dump
 
 
 class SqlCategoryTests(unittest.TestCase):
@@ -26,19 +29,31 @@ class SqlCategoryTests(unittest.TestCase):
             'SELECT name_id FROM names WHERE ' + charts.CATEGORY_FILTERS[title]
         )}
 
-    def test_new_entries_require_a_single_row_in_the_latest_snapshot(self):
-        for name, history in (
-            ('absent', [('20261108', 1000)]),
-            ('returning', [('20261108', 900), ('20261122', 1200)]),
-            ('previous_zero', [('20261115', 0), ('20261122', 800)]),
-            ('new', [('20261122', 700)]),
-        ):
-            name_id = self.package(name, None)
-            self.db.executemany('INSERT INTO counts VALUES (?, ?, ?, ?)',
-                                [(date, 0, name_id, count) for date, count in history])
+    def test_new_entries_rank_first_appearances_from_unfiltered_history(self):
+        with TemporaryDirectory() as folder:
+            dumps = Path(folder)
+            snapshots = {
+                "20261108": {"formula": {"returning": 12, "older": 20}, "cask": {}},
+                "20261115": {"formula": {"older": 99}, "cask": {}},
+                "20261122": {
+                    "formula": {"returning": 1200, "older": 800, "same": 69,
+                                **{f"extra-{i:02d}": 10 for i in range(10)}},
+                    "cask": {"same": 78, "owner/tap/new": 70},
+                },
+            }
+            for day, sources in snapshots.items():
+                for kind, counts in sources.items():
+                    data = {"items": [{kind: name, "count": str(count)}
+                                      for name, count in counts.items()]}
+                    write_dump(dumps / f"{day}{kind}.zst", json.dumps(data))
+                if day == "20261108":
+                    self.assertTrue(charts.new_entries(dumps).empty)
 
-        rows = self.db.execute(charts.QUERY_NEW_ENTRIES).fetchall()
-        self.assertEqual([row[:3] for row in rows], [('20261122', 'new', 700)])
+            rows = charts.new_entries(dumps)
+            self.assertEqual(list(zip(rows.name, rows["count"])), [
+                ("same (cask)", 78), ("owner/tap/new", 70), ("same (formula)", 69),
+                *((f"extra-{i:02d}", 10) for i in range(7)),
+            ])
 
     def test_gainers_merge_versions_per_snapshot_and_keep_kinds_and_taps_separate(self):
         for name, kind, previous, current in (
