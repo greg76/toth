@@ -407,7 +407,8 @@ CATEGORY_FILTERS = {
         (description REGEXP '(?i)^(?!.*(?:token|dictation)).*LLM.*'
          OR description REGEXP '(?i)^.*offline ai.*'
          OR description REGEXP '(?i)^(?!.*token).*large language model.*'
-         OR name IN ('mlx', 'lm-studio-bionic'))
+         OR name IN ('mlx', 'lm-studio-bionic', 'ollama', 'ollama-app',
+                     'lm-studio', 'llama.cpp', 'incoai/tap/splash', 'jundot/omlx/omlx'))
         AND name <> 'open-code-review'
     """,
     "Diagrams as code": r"""
