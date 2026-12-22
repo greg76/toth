@@ -34,7 +34,7 @@ pip install -r requirements.txt
 python fetch.py
 ```
 
-Use Python 3.14 or later. The committed `brew_stats.db` contains historical install counts and the latest metadata for each `(kind_id, name)`. Standard SQLite is used without an added compression module; Git handles repository compression. Raw statistics responses remain compressed in `dumps/`. Each successful metadata refresh records the official formula and cask names in `catalog_membership` for that UTC date. The first catalog snapshot serves as a baseline for tracking future additions.
+Use Python 3.14 or later. The committed `brew_stats.db` contains historical install counts and the latest metadata for each `(kind_id, name)`. Standard SQLite is used without an added compression module; Git handles repository compression. Raw statistics responses remain compressed in `dumps/`. Each successful metadata refresh adds official formulae and casks to `names` and sets `date_added` on their first observed UTC date. Analytics-only rows keep that field unset. The first successful metadata refresh establishes the catalog baseline.
 
 From the repository root, install the additional dependencies and run the clustering notebook.
 

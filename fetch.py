@@ -158,11 +158,8 @@ def init_db(conn: sqlite3.Connection) -> None:
 
         CREATE INDEX IF NOT EXISTS idx_counts_name_id ON counts (name_id);
 
-        CREATE TABLE IF NOT EXISTS catalog_membership (
-            date TEXT NOT NULL,
-            kind_id INTEGER NOT NULL,
-            name TEXT NOT NULL,
-            PRIMARY KEY (date, kind_id, name)
+        CREATE TABLE IF NOT EXISTS catalog_refreshes (
+            date TEXT PRIMARY KEY NOT NULL
         ) WITHOUT ROWID;
         """
     )
@@ -170,6 +167,18 @@ def init_db(conn: sqlite3.Connection) -> None:
     for column in ("display_name", "description", "homepage", "metadata_refreshed_at"):
         if column not in columns:
             conn.execute(f"ALTER TABLE names ADD COLUMN {column} TEXT")
+    if "date_added" not in columns:
+        conn.execute("ALTER TABLE names ADD COLUMN date_added TEXT")
+    if conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'catalog_membership'"
+    ).fetchone() and not conn.execute("SELECT 1 FROM catalog_refreshes LIMIT 1").fetchone():
+        conn.execute("""
+            INSERT INTO names (kind_id, name, date_added)
+            SELECT kind_id, name, MIN(date) FROM catalog_membership GROUP BY kind_id, name
+            ON CONFLICT (kind_id, name) DO UPDATE SET date_added = excluded.date_added
+            WHERE names.date_added IS NULL
+        """)
+        conn.execute("INSERT INTO catalog_refreshes SELECT DISTINCT date FROM catalog_membership")
     conn.commit()
     init_totals_db(conn)
 
@@ -249,31 +258,33 @@ def refresh_metadata(conn: sqlite3.Connection) -> int:
 def update_metadata(conn: sqlite3.Connection, sources: dict, refreshed_at: str) -> int:
     """Validate both sources and atomically apply uniquely matched metadata."""
     indexes = {kind.kind_id: metadata_index(sources[kind.kind_id], kind) for kind in KIND_SPECS}
-    rows = []
-    for name_id, kind_id, name in conn.execute("SELECT name_id, kind_id, name FROM names"):
-        matches = indexes[kind_id].get(name, [])
-        if len(matches) != 1:
-            continue  # Never guess for absent packages or ambiguous aliases.
-        item = matches[0]
-        display = item["name"]
-        if isinstance(display, list):
-            display = ", ".join(display)
-        rows.append((display, item.get("desc"), item.get("homepage"), refreshed_at, name_id))
     catalog_date = refreshed_at[:10]
     with conn:
-        conn.execute("DELETE FROM catalog_membership WHERE date = ?", (catalog_date,))
         conn.executemany(
-            "INSERT INTO catalog_membership (date, kind_id, name) VALUES (?, ?, ?)",
+            """INSERT INTO names (date_added, kind_id, name) VALUES (?, ?, ?)
+               ON CONFLICT (kind_id, name) DO UPDATE SET date_added = excluded.date_added
+               WHERE names.date_added IS NULL""",
             (
                 (catalog_date, kind.kind_id, item["token" if kind.name == "cask" else "name"])
                 for kind in KIND_SPECS
                 for item in sources[kind.kind_id]
             ),
         )
+        rows = []
+        for name_id, kind_id, name in conn.execute("SELECT name_id, kind_id, name FROM names"):
+            matches = indexes[kind_id].get(name, [])
+            if len(matches) != 1:
+                continue  # Never guess for absent packages or ambiguous aliases.
+            item = matches[0]
+            display = item["name"]
+            if isinstance(display, list):
+                display = ", ".join(display)
+            rows.append((display, item.get("desc"), item.get("homepage"), refreshed_at, name_id))
         conn.executemany(
             """UPDATE names SET display_name=?, description=?, homepage=?,
                metadata_refreshed_at=? WHERE name_id=?""", rows
         )
+        conn.execute("INSERT OR IGNORE INTO catalog_refreshes VALUES (?)", (catalog_date,))
     return len(rows)
 
 

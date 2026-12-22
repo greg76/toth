@@ -42,12 +42,21 @@ class PackageMetadataTests(unittest.TestCase):
             CREATE TABLE counts (date TEXT, kind_id INTEGER, name_id INTEGER,
                 count INTEGER, UNIQUE(date,kind_id,name_id));
             INSERT INTO counts VALUES ('20261018',0,42,1234);
+            CREATE TABLE catalog_membership (date TEXT, kind_id INTEGER, name TEXT,
+                PRIMARY KEY (date, kind_id, name));
+            INSERT INTO catalog_membership VALUES
+                ('2026-10-18',0,'git'), ('2026-10-25',0,'git'), ('2026-10-25',1,'app');
         ''')
         init_db(legacy)
         init_db(legacy)
-        self.assertEqual(legacy.execute('SELECT name_id,name,description FROM names').fetchall(), [(42, 'git', None)])
+        self.assertEqual(legacy.execute(
+            'SELECT name, date_added FROM names ORDER BY kind_id'
+        ).fetchall(), [('git', '2026-10-18'), ('app', '2026-10-25')])
+        self.assertEqual(legacy.execute("SELECT name_id FROM names WHERE name = 'git'").fetchone(), (42,))
+        self.assertEqual(legacy.execute('SELECT date FROM catalog_refreshes ORDER BY date').fetchall(),
+                         [('2026-10-18',), ('2026-10-25',)])
         self.assertEqual(legacy.execute('SELECT * FROM counts').fetchall(), [('20261018', 0, 42, 1234)])
-        self.assertEqual(len(legacy.execute('PRAGMA table_info(names)').fetchall()), 7)
+        self.assertEqual(len(legacy.execute('PRAGMA table_info(names)').fetchall()), 8)
 
     def test_kind_alias_tap_matching_and_ambiguous_or_absent_metadata(self):
         self.seed([(0, 'same', 500), (1, 'same', 500), (0, 'alias', 500),
@@ -56,7 +65,7 @@ class PackageMetadataTests(unittest.TestCase):
         sources = {0: [formula('same', aliases=['alias']), formula('tool', tap='owner/tap'),
                        formula('first', aliases=['shared']), formula('second', aliases=['shared'])],
                    1: [cask('same')]}
-        self.assertEqual(update_metadata(self.db, sources, STAMP), 4)
+        self.assertEqual(update_metadata(self.db, sources, STAMP), 7)
         rows = {(kind, name): (display, homepage, stamp) for kind, name, display, homepage, stamp in self.db.execute(
             'SELECT kind_id,name,display_name,homepage,metadata_refreshed_at FROM names')}
         self.assertEqual(rows[(0, 'same')], ('same', 'https://example.com/same', STAMP))
@@ -86,21 +95,23 @@ class PackageMetadataTests(unittest.TestCase):
         update_metadata(self.db, {0: [formula('same', desc='New description', homepage=None)],
                                   1: [cask('app')]}, '2026-10-26T12:00:00Z')
         self.assertEqual(self.db.execute('SELECT count FROM counts').fetchall(), [(600,)])
-        self.assertEqual(self.db.execute('SELECT name,description,homepage,metadata_refreshed_at FROM names').fetchall(),
+        self.assertEqual(self.db.execute('SELECT name,description,homepage,metadata_refreshed_at FROM names WHERE kind_id=0').fetchall(),
                          [('same', 'New description', None, '2026-10-26T12:00:00Z')])
 
-    def test_catalog_snapshots_include_packages_without_install_counts(self):
-        sources = {0: [formula('old', aliases=['alias'])], 1: [cask('app')]}
-        update_metadata(self.db, sources, STAMP)
+    def test_catalog_dates_track_exact_names_even_without_install_counts(self):
+        self.seed([(0, 'old', 500), (0, 'new', 500), (0, 'alias', 500)])
+        update_metadata(self.db, {0: [formula('old', aliases=['alias'])], 1: [cask('app')]}, STAMP)
         newer = {0: [formula('new')], 1: [cask('app')]}
         update_metadata(self.db, newer, '2026-10-26T12:00:00Z')
         update_metadata(self.db, newer, '2026-10-26T13:00:00Z')
         self.assertEqual(self.db.execute(
-            'SELECT * FROM catalog_membership ORDER BY date, kind_id, name'
+            'SELECT kind_id, name, date_added FROM names ORDER BY kind_id, name'
         ).fetchall(), [
-            ('2026-10-20', 0, 'old'), ('2026-10-20', 1, 'app'),
-            ('2026-10-26', 0, 'new'), ('2026-10-26', 1, 'app'),
+            (0, 'alias', None), (0, 'new', '2026-10-26'), (0, 'old', '2026-10-20'),
+            (1, 'app', '2026-10-20'),
         ])
+        self.assertEqual(self.db.execute('SELECT date FROM catalog_refreshes ORDER BY date').fetchall(),
+                         [('2026-10-20',), ('2026-10-26',)])
 
     def test_export_keeps_kinds_taps_and_versions_attached_to_correct_series(self):
         self.seed([(0, 'same', 700), (1, 'same', 600), (0, 'tool@1', 550),
