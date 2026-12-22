@@ -11,7 +11,7 @@ from IPython.display import display
 from matplotlib.ticker import EngFormatter
 from pandas.core.frame import DataFrame
 
-from charts import conn
+from charts import category_query, conn
 from fetch import (
     DUMPS_DIR,
     KIND_SPECS,
@@ -388,3 +388,38 @@ if monitor_history:
         "Top 10 monitoring formulae · 30-day installs on request",
         log_scale=True,
     )
+
+
+# %% Command-line shells
+
+df = pd.read_sql_query(category_query("Command-line shells"), conn)
+if not df.empty:
+    top_trend(df, "Command-line shells")
+
+
+# %% Compression tools
+
+df = pd.read_sql_query(category_query("Compression tools"), conn)
+if not df.empty:
+    top_trend(df, "Compression tools")
+
+
+# %% Fonts
+
+df = pd.read_sql_query(category_query("Fonts"), conn)
+if not df.empty:
+    top_trend(df, "Fonts")
+
+
+# %% Diagrams as code
+
+df = pd.read_sql_query(category_query("Diagrams as code"), conn)
+if not df.empty:
+    top_trend(df, "Diagrams as code")
+
+
+# %% Search tools
+
+df = pd.read_sql_query(category_query("Search tools"), conn)
+if not df.empty:
+    top_trend(df, "Search tools")

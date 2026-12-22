@@ -565,15 +565,11 @@ def get_chart_data() -> list[ChartData]:
         )
     )
 
-    # --- Code editors ---
-    chart_data.append(
-        ChartData(
-            title="Code editors",
-            chart_type=ChartType.LINE,
-            df=pd.read_sql_query(category_query("Code editors"), conn),
-            description="Code and text editors, including selected Vim and Emacs variants. With coding harnesses becoming more capable, does coding move away from the editor?",
-        )
-    )
+
+
+
+
+
 
     # --- coding harnesses ---
     chart_data.append(
@@ -595,6 +591,26 @@ def get_chart_data() -> list[ChartData]:
         )
     )
 
+    # --- terminal emulators over time ---
+    chart_data.append(
+        ChartData(
+            title="Terminal emulators",
+            chart_type=ChartType.LINE,
+            df=pd.read_sql_query(category_query("Terminal emulators"), conn),
+            description="Applications that provide a terminal for local shells and command-line programs, including terminals with tabs, panes or coding agent support.",
+        )
+    )
+
+    # --- Code editors ---
+    chart_data.append(
+        ChartData(
+            title="Code editors",
+            chart_type=ChartType.LINE,
+            df=pd.read_sql_query(category_query("Code editors"), conn),
+            description="Code and text editors, including selected Vim and Emacs variants. With coding harnesses becoming more capable, does coding move away from the editor?",
+        )
+    )
+
     # --- LLM runners ---
     chart_data.append(
         ChartData(
@@ -605,15 +621,7 @@ def get_chart_data() -> list[ChartData]:
         )
     )
 
-    # --- diagrams as code ---
-    chart_data.append(
-        ChartData(
-            title="Diagrams as code",
-            chart_type=ChartType.LINE,
-            df=pd.read_sql_query(category_query("Diagrams as code"), conn),
-            description="Command-line tools that turn text into flowcharts, sequence diagrams and network graphs.",
-        )
-    )
+
 
     # --- cloud platform CLIs ---
     chart_data.append(
@@ -679,55 +687,15 @@ def get_chart_data() -> list[ChartData]:
         )
     )
 
-    # --- terminal emulators over time ---
-    chart_data.append(
-        ChartData(
-            title="Terminal emulators",
-            chart_type=ChartType.LINE,
-            df=pd.read_sql_query(category_query("Terminal emulators"), conn),
-            description="Applications that provide a terminal for local shells and command-line programs, including terminals with tabs, panes or coding agent support.",
-        )
-    )
 
-    # --- shells ---
-    chart_data.append(
-        ChartData(
-            title="Command-line shells",
-            chart_type=ChartType.LINE,
-            df=pd.read_sql_query(category_query("Command-line shells"), conn),
-            description="Shells for running commands, scripting tasks and interacting with the operating system.",
-        )
-    )
 
-    # --- search tools ---
-    chart_data.append(
-        ChartData(
-            title="Search tools",
-            chart_type=ChartType.LINE,
-            df=pd.read_sql_query(category_query("Search tools"), conn),
-            description="Selected command-line tools for finding files, searching text and code, and filtering results interactively.",
-        )
-    )
 
-    # --- compression tools ---
-    chart_data.append(
-        ChartData(
-            title="Compression tools",
-            chart_type=ChartType.LINE,
-            df=pd.read_sql_query(category_query("Compression tools"), conn),
-            description="Tools for compressing, decompressing, archiving, efficiently storing and moving files around.",
-        )
-    )
 
-    # --- font data over time ---
-    chart_data.append(
-        ChartData(
-            title="Fonts",
-            chart_type=ChartType.LINE,
-            df=pd.read_sql_query(category_query("Fonts"), conn),
-            description="Developer and terminal fonts, including monospaced fonts with extra glyphs for richer prompts and text interfaces.",
-        )
-    )
+
+
+
+
+
 
     return chart_data
 
