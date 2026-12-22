@@ -36,14 +36,13 @@
       font-family: var(--sans);
       line-height: 1.5;
     }
-    h1, h2, p { margin: 0; }
-    h1, h2 { font-weight: 600; line-height: 1.1; }
+    h1, h2, h3, p { margin: 0; }
+    h1, h2, h3 { font-weight: 600; line-height: 1.1; }
     a { color: inherit; text-decoration: none; }
-    a:hover, summary:hover, .package-label:hover { color: var(--accent); }
-    :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+    a:hover, .package-label:hover { color: var(--accent); }
 
     /* Portfolio masthead */
-    nav {
+    .masthead {
       display: flex;
       align-items: center;
       gap: clamp(1rem, 2.6vw, 2.25rem);
@@ -62,41 +61,13 @@
       background: currentColor;
       clip-path: polygon(0 0, 100% 0, 100% 100%, 86% 100%, 86% 24%, 10% 100%, 0 90%, 76% 14%, 0 14%);
     }
-    details { position: relative; }
-    summary { cursor: pointer; list-style: none; }
-    summary::-webkit-details-marker { display: none; }
-    summary::after {
-      content: "";
-      display: inline-block;
-      width: .45em;
-      height: .45em;
-      margin: 0 .1em .2em .6em;
-      border: solid currentColor;
-      border-width: 0 1.5px 1.5px 0;
-      transform: rotate(45deg);
-    }
-    details[open] summary { color: var(--accent); }
-    #chartLinks {
-      position: absolute;
-      z-index: 5;
-      top: calc(100% + .75rem);
-      right: 0;
-      width: min(21rem, 90vw);
-      max-height: 65vh;
-      overflow: auto;
-      padding: .5rem;
-      background: var(--paper);
-      border: 1px solid var(--ink);
-    }
-    #chartLinks a { display: block; padding: .4rem .75rem; }
-    #chartLinks a:hover { background: #eeeeea; }
 
     .intro {
       display: grid;
       grid-template-columns: 2fr 1fr;
       align-items: center;
       gap: 1.5rem var(--gutter);
-      padding: clamp(1.5rem, 2.25vw, 2rem) 0 clamp(2.5rem, 3.8vw, 3.5rem);
+      padding: clamp(1.5rem, 2.25vw, 2rem) 0 clamp(.75rem, 1.5vw, 1.25rem);
     }
     .intro > div { align-self: end; }
     h1 { font-size: clamp(2.5rem, 5.85vw, 5rem); line-height: 1; letter-spacing: -.062em; margin-left: -.045em; }
@@ -105,15 +76,58 @@
     .wave { grid-column: 2; grid-row: 1 / 3; width: 100%; color: var(--red); }
 
     /* Report */
+    .report-index, .report-section { scroll-margin-top: 1rem; }
+    .report-index:focus, .report-section:focus, .chart-section:focus { outline: none; }
+    .report-index { margin-bottom: clamp(1rem, 2vw, 1.5rem); }
+    .report-index ul, .chart-links ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+    }
+    .report-index ul {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0 var(--gutter);
+    }
+    .report-index a {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: .5rem;
+      min-height: 2.75rem;
+      padding: .625rem 0;
+      font-size: .9375rem;
+      font-weight: 600;
+    }
+    .report-index a span { color: var(--accent); }
+    .report-section + .report-section { margin-top: clamp(1.5rem, 4vw, 3rem); }
+    .report-heading {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: .5rem var(--gutter);
+    }
+    .report-section header { border-top: 1px solid var(--grid-line); padding: 1.25rem 0; }
+    .report-heading h2 { font-size: clamp(2rem, 4vw, 3.25rem); letter-spacing: -.055em; }
+    .index-link, .chart-links a { font-size: .875rem; color: var(--muted); }
+    .index-link { white-space: nowrap; }
+    .chart-links ul { display: flex; flex-wrap: wrap; column-gap: var(--gutter); margin-top: .5rem; }
+    .chart-links a {
+      display: inline-block;
+      padding: .375rem 0;
+      text-decoration: underline;
+      text-underline-offset: .2em;
+    }
     .chart-section {
       display: grid;
       grid-template-columns: minmax(16rem, 1fr) minmax(0, 3fr);
       gap: clamp(2rem, 4vw, 4rem);
       padding: 2rem 0 2.75rem;
-      border-top: 1px solid;
       scroll-margin-top: 1rem;
     }
-    h2 { font-size: clamp(1.65rem, 2.6vw, 2.125rem); letter-spacing: -.055em; text-wrap: balance; }
+    #top-gainers { padding-top: .25rem; }
+    h3 { font-size: clamp(1.65rem, 2.6vw, 2.125rem); letter-spacing: -.055em; text-wrap: balance; }
     .description { margin-top: .75rem; font-size: .9375rem; color: var(--muted); letter-spacing: -.01em; }
     .chart-wrapper { position: relative; min-height: 22rem; min-width: 0; }
     .chart-wrapper canvas { position: absolute; inset: 0; max-width: 100%; }
@@ -131,7 +145,6 @@
       grid-template-columns: 1.5rem minmax(0, 1fr) auto;
       align-items: center;
       min-height: 1.875rem;
-      border-top: 1px solid var(--grid-line);
     }
     .package-title {
       display: inline-flex;
@@ -142,7 +155,6 @@
       vertical-align: top;
     }
     .package-title.external::after { flex-shrink: 0; }
-    .package-label :focus-visible { outline-offset: 0; }
     .package-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .count { margin-left: .5rem; font-family: var(--mono); }
     .line-toggle {
@@ -198,7 +210,7 @@
     }
     .package-tooltip p { margin-top: .25rem; color: var(--muted); }
 
-    .loading, .error { padding: 1.5rem 0; border-top: 1px solid; color: var(--muted); }
+    .loading, .error { padding: 1.5rem 0; color: var(--muted); }
     .error { color: var(--accent); }
     footer {
       display: flex;
@@ -208,7 +220,6 @@
       gap: .75rem var(--gutter);
       margin: 1rem 0 2rem;
       padding-top: 1.5rem;
-      border-top: 1px solid;
       font-size: .875rem;
     }
     .github-link { display: inline-flex; align-items: center; gap: .375rem; }
@@ -216,8 +227,8 @@
     .scale-note, footer div { color: var(--muted); font-size: .875rem; }
 
     @media (min-width: 64rem) and (max-height: 52rem) {
-      nav { padding: 1.25rem 0; }
-      .intro { padding: 1.25rem 0 2rem; row-gap: 1rem; }
+      .masthead { padding: 1.25rem 0; }
+      .intro { padding-top: 1.25rem; row-gap: 1rem; }
     }
     @media (max-width: 48rem) {
       .intro { grid-template-columns: 1.6fr 1fr; }
@@ -225,6 +236,7 @@
       .subtitle { font-size: clamp(1rem, 3.3vw, 1.4rem); }
       .wave { grid-row: 1; }
       .intro > p { grid-column: 1 / -1; max-width: none; }
+      .report-index ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .chart-section { grid-template-columns: minmax(0, 1fr); gap: 1.25rem; padding: 1.5rem 0 2rem; }
       .chart-wrapper { min-height: 19rem; }
       .chart-section > .copy { display: contents; }
@@ -232,13 +244,11 @@
       .description { margin-top: -.5rem; }
     }
     @media (max-width: 36rem) {
-      nav { font-size: .8125rem; padding: 1.25rem 0; gap: .875rem; }
+      .masthead { font-size: .8125rem; padding: 1.25rem 0; gap: .875rem; }
       .mark { font-size: 1.625rem; }
-      .intro { padding: 1.5rem 0 2.25rem; gap: 1.25rem .5rem; }
+      .intro { gap: 1.25rem .5rem; }
       .subtitle { font-size: clamp(.875rem, 4vw, 1.125rem); }
       .external { gap: .25rem; }
-      details { position: static; }
-      #chartLinks { top: 3.75rem; right: 5vw; }
       .bar-labels .package-label { font-size: .75rem; }
       .wave { stroke-width: 2.9; }
       footer div { width: 100%; }
@@ -248,13 +258,9 @@
 
 <body id="top">
   <header>
-    <nav aria-label="Main">
+    <nav class="masthead" aria-label="Main">
       <a class="mark" href="/" aria-label="Gergely Dervarics">GD</a>
       <a href="/#projects">← All projects</a>
-      <details hidden>
-        <summary>Charts</summary>
-        <div id="chartLinks"></div>
-      </details>
       <a class="external" href="https://github.com/greg76/toth">GitHub</a>
     </nav>
     <div class="intro">
@@ -268,9 +274,10 @@
   </header>
 
   <main>
-    <section id="chartList" aria-label="Homebrew trend charts">
+    <nav id="sections" class="report-index" aria-label="Report sections" tabindex="-1" hidden></nav>
+    <div id="chartList">
       <p class="loading" role="status">Loading charts…</p>
-    </section>
+    </div>
   </main>
 
   <footer>
@@ -300,6 +307,34 @@
     }
 
     const CHARTS_URL = "charts.json";
+    const REPORT_SECTIONS = [
+      {
+        id: "whats-changing",
+        title: "What’s changing",
+        charts: ["top-gainers", "new-entries"]
+      },
+      {
+        id: "ai-and-development-environments",
+        title: "AI & development environments",
+        charts: [
+          "coding-agents-harnesses", "general-purpose-agents-harnesses",
+          "llm-runners", "code-editors", "terminal-emulators"
+        ]
+      },
+      {
+        id: "building-and-running-software",
+        title: "Building and running software",
+        charts: [
+          "languages-and-runtimes", "javascript-runtimes", "python-package-managers",
+          "local-container-platforms", "cloud-platform-clis"
+        ]
+      },
+      {
+        id: "verifying-code",
+        title: "Verifying code",
+        charts: ["programming-error-checkers"]
+      }
+    ];
     const THOUSAND = 1_000;
     const MILLION = 1_000_000;
     const MAX_CATEGORY_LABEL_LENGTH = 24;
@@ -763,12 +798,15 @@
       const section = document.createElement("article");
       section.className = "chart-section";
       section.id = chart.id;
+      section.tabIndex = -1;
 
       const copy = document.createElement("div");
       copy.className = "copy";
 
-      const title = document.createElement("h2");
+      const title = document.createElement("h3");
+      title.id = chart.id + "-heading";
       title.textContent = chart.title;
+      section.setAttribute("aria-labelledby", title.id);
       copy.append(title);
 
       if (chart.description) {
@@ -795,38 +833,84 @@
       return { section, canvas, wrapper, legend };
     }
 
-    function setupNavigation(charts) {
-      const menu = document.querySelector("nav details");
-      const links = document.getElementById("chartLinks");
-      charts.forEach(chart => {
+    function reportLinks(entries, showArrow = false) {
+      const list = document.createElement("ul");
+      entries.forEach(({ id, title }) => {
+        const item = document.createElement("li");
         const link = document.createElement("a");
-        link.href = `#${chart.id}`;
-        link.textContent = chart.title;
-        links.append(link);
-      });
-      menu.hidden = false;
-      menu.addEventListener("focusout", event => {
-        if (event.relatedTarget && !menu.contains(event.relatedTarget)) menu.open = false;
-      });
-      document.addEventListener("click", event => {
-        if (!menu.contains(event.target) || links.contains(event.target)) menu.open = false;
-      });
-      menu.addEventListener("keydown", event => {
-        if (event.key === "Escape") {
-          menu.open = false;
-          menu.querySelector("summary").focus();
+        link.href = `#${id}`;
+        link.textContent = title;
+        if (showArrow) {
+          const arrow = document.createElement("span");
+          arrow.setAttribute("aria-hidden", "true");
+          arrow.textContent = "↓";
+          link.append(arrow);
         }
+        item.append(link);
+        list.append(item);
       });
-      // Fragment links can arrive before the chart data.
-      if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+      return list;
+    }
+
+    function createReportSection({ id, title }, charts, showIndexLink) {
+      const section = document.createElement("section");
+      section.className = "report-section";
+      section.id = id;
+      section.tabIndex = -1;
+
+      const header = document.createElement("header");
+      const heading = document.createElement("div");
+      heading.className = "report-heading";
+      const label = document.createElement("h2");
+      label.id = id + "-heading";
+      label.textContent = title;
+      section.setAttribute("aria-labelledby", label.id);
+      heading.append(label);
+      if (showIndexLink) {
+        const link = document.createElement("a");
+        link.className = "index-link";
+        link.href = "#sections";
+        link.textContent = "All sections ↑";
+        heading.append(link);
+      }
+      header.append(heading);
+
+      if (charts.length > 2) {
+        const links = document.createElement("nav");
+        links.className = "chart-links";
+        links.setAttribute("aria-label", `Charts in ${title}`);
+        links.append(reportLinks(charts));
+        header.append(links);
+      }
+      section.append(header);
+      return section;
     }
 
     function renderCharts(charts) {
       const chartList = document.getElementById("chartList");
-      const renderedCharts = charts.map(createChartSection);
+      const renderedCharts = new Map(charts.map(chart => [
+        chart.id, { chart, ...createChartSection(chart) }
+      ]));
       const fragment = document.createDocumentFragment();
+      const visibleSections = [];
 
-      renderedCharts.forEach(({ section }) => fragment.append(section));
+      for (const group of REPORT_SECTIONS) {
+        const entries = group.charts.map(id => renderedCharts.get(id)).filter(Boolean);
+        if (!entries.length) continue;
+        const section = createReportSection(group, entries.map(({ chart }) => chart), visibleSections.length > 0);
+        section.append(...entries.map(entry => entry.section));
+        fragment.append(section);
+        visibleSections.push(group);
+      }
+      // Keep newly published charts visible if the section list has yet to catch up.
+      const remaining = [...renderedCharts.values()].filter(({ section }) => !section.parentNode);
+      if (remaining.length) {
+        const group = { id: "other-charts", title: "Other charts" };
+        const section = createReportSection(group, remaining.map(({ chart }) => chart), visibleSections.length > 0);
+        section.append(...remaining.map(entry => entry.section));
+        fragment.append(section);
+        visibleSections.push(group);
+      }
       if (charts.some(chart => chart.config.type === "line")) {
         const scaleNote = document.createElement("p");
         scaleNote.className = "scale-note";
@@ -835,8 +919,7 @@
       }
       chartList.replaceChildren(fragment);
 
-      renderedCharts.forEach(({ canvas, wrapper, legend }, index) => {
-        const chart = charts[index];
+      for (const { chart, canvas, wrapper, legend } of renderedCharts.values()) {
         const datasets = styledDatasets(chart);
         new Chart(canvas, {
           type: chart.config.type,
@@ -847,7 +930,13 @@
           options: mergeOptions(chart),
           plugins: [packageLabelsPlugin(chart, wrapper, legend, datasets)]
         });
-      });
+      }
+
+      const index = document.getElementById("sections");
+      index.replaceChildren(reportLinks(visibleSections, true));
+      index.hidden = visibleSections.length === 0;
+      // Fragment links can arrive before the chart data.
+      if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
     }
 
     async function loadCharts() {
@@ -875,7 +964,6 @@
 
         await document.fonts.ready;
         renderCharts(payload.charts);
-        setupNavigation(payload.charts);
       } catch (error) {
         console.error(error);
         chartList.replaceChildren();

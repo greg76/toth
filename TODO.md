@@ -74,14 +74,14 @@ What are developers installing to check code, dependencies and configuration?
 
 - [ ] Keep Languages and runtimes, JavaScript runtimes and Python package managers. Label the measures as Homebrew installs. Compare Node, Bun and Deno alongside runtime managers, and Python alongside uv and pyenv.
 - [ ] Explore language choice separately using the primary language of newly created public GitHub repositories. Define how to handle forks, templates and repositories without a detected language. This cannot identify AI-generated code.
-- [ ] Group published charts in the navigation once the new comparisons are ready.
+- [x] Group existing charts into sections and add a section index. Use Verifying code until the section also covers code search and navigation.
 
-| Section | Charts |
+| Section | Current and planned charts |
 | --- | --- |
 | What’s changing | Top gainers, new entries, emerging challengers |
 | AI and development environments | Coding and general-purpose agents, LLM runners, editors, terminals, session management, worktrees, terminal vs. desktop |
 | Building and running software | Languages, runtimes, package and version managers, local containers, cloud CLIs |
-| Understanding and verifying code | Code search, linters, Python type checkers, security and dependency scanners |
+| Verifying code | Programming error checkers, then linters, Python type checkers, security and dependency scanners. Add code search when expanding the section. |
 
 ## 6. Check before publishing
 
