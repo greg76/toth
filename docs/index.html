@@ -269,7 +269,7 @@
         <p class="subtitle">Weekly Homebrew trends</p>
       </div>
       <svg class="wave" viewBox="-2 -2 364 220" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2"></svg>
-      <p>Track which Homebrew packages are gaining ground. Each weekly snapshot counts installs over the previous 30 days.</p>
+      <p>See what Homebrew installs reveal about changes in how we build software.</p>
     </div>
   </header>
 
@@ -916,7 +916,7 @@
       if (charts.some(chart => chart.config.type === "line")) {
         const scaleNote = document.createElement("p");
         scaleNote.className = "scale-note";
-        scaleNote.textContent = "The line charts use a logarithmic scale for install counts.";
+        scaleNote.textContent = "Each weekly snapshot counts installs over the previous 30 days. The line charts use a logarithmic scale for install counts.";
         fragment.append(scaleNote);
       }
       chartList.replaceChildren(fragment);
