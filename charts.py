@@ -396,17 +396,19 @@ CATEGORY_FILTERS = {
                     'ampcode/tap/ampcode', 'kilo-org/tap/kilo')
     """,
     "General-purpose Agents & Harnesses": r"""
-        (description REGEXP '(?i)^(?!.*(?:operator|cod(e|ing)|IDE|scanner|orchestrator|command|container|manage(r)?)).*\bai (agent|assistant)\b'
-         OR description REGEXP '(?i)agent runtime')
-        AND name <> 'google-gemini' AND name NOT LIKE '%coding%' AND name NOT LIKE '%code%'
+        ((description REGEXP '(?i)^(?!.*(?:operator|cod(e|ing)|IDE|scanner|orchestrator|command|container|manage(r)?)).*\bai (agent|assistant)\b'
+          OR description REGEXP '(?i)agent runtime')
+         AND name <> 'google-gemini' AND name NOT LIKE '%coding%' AND name NOT LIKE '%code%')
+        OR name IN ('pi-roam')
     """,
     "LLM runners": r"""
         (description REGEXP '(?i)^(?!.*(?:token|dictation)).*LLM.*'
          OR description REGEXP '(?i)^.*offline ai.*'
          OR description REGEXP '(?i)^(?!.*token).*large language model.*'
+         OR description REGEXP '(?i)\binference engine\b'
          OR name IN ('mlx', 'lm-studio-bionic', 'ollama', 'ollama-app',
                      'lm-studio', 'llama.cpp', 'incoai/tap/splash', 'jundot/omlx/omlx'))
-        AND name <> 'open-code-review'
+        AND name NOT IN ('open-code-review', 'tokedex')
     """,
     "Diagrams as code": r"""
         names.kind_id = 0 AND (

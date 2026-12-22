@@ -1,6 +1,6 @@
+import json
 import sqlite3
 import unittest
-import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -98,6 +98,26 @@ class SqlCategoryTests(unittest.TestCase):
         self.package('code-assistant', 'AI assistant')
         self.package('scanner', 'AI assistant scanner')
         self.assertEqual(self.members('General-purpose Agents & Harnesses'), {runtime, assistant})
+
+    def test_pi_agent_packages_are_classified_by_role(self):
+        coding = self.package("pi-coding-agent", "AI agent toolkit")
+        roam = self.package("pi-roam", "Shared workspace for AI agents", kind=1)
+        self.package("agent-workspace", "Shared workspace for AI agents", kind=1)
+        self.assertEqual(self.members("Coding Agents & Harnesses"), {coding})
+        self.assertEqual(self.members("General-purpose Agents & Harnesses"), {roam})
+
+    def test_llm_runners_exclude_tokedex_gateway(self):
+        runner = self.package(
+            "atomic-chat",
+            "Chat client and local inference server for large language models",
+            kind=1,
+        )
+        magnitude = self.package("magnitude", "AI inference engine", kind=1)
+        mirai = self.package("mirai", "Inference engine for AI models", kind=1)
+        self.package(
+            "tokedex", "Administrative CLI for self-hosted Tokedex LLM gateways"
+        )
+        self.assertEqual(self.members("LLM runners"), {runner, magnitude, mirai})
 
     def test_search_tools_match_curated_formula_names(self):
         selected = {
