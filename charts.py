@@ -13,7 +13,7 @@ from typing import Any
 import pandas as pd
 from pandas.core.frame import DataFrame
 
-from fetch import DB_PATH, DUMPS_DIR, KIND_SPECS, parse_items, read_dump
+from fetch import DB_PATH, KIND_SPECS
 
 
 @lru_cache(maxsize=128)
@@ -100,6 +100,34 @@ JOIN prev ON prev.kind_id = curr.kind_id AND prev.name = curr.name
 WHERE prev.count > 0 AND (SELECT COUNT(*) FROM last_two_dates) = 2
 ORDER BY pct_growth DESC
 LIMIT 10;
+"""
+
+QUERY_NEW_ENTRIES = """
+WITH latest AS (
+    SELECT MAX(date) AS date FROM totals
+    WHERE formula_total IS NOT NULL AND cask_total IS NOT NULL
+    HAVING COUNT(*) >= 2
+),
+ranked AS (
+    SELECT current.date, current.kind_id, names.name AS package_name, current.count
+    FROM latest JOIN counts AS current ON current.date = latest.date
+    JOIN names ON names.name_id = current.name_id
+    WHERE NOT EXISTS (
+        SELECT 1 FROM counts AS earlier
+        WHERE earlier.name_id = current.name_id AND earlier.date < current.date
+    )
+    ORDER BY current.count DESC, current.kind_id, names.name LIMIT 10
+)
+SELECT date,
+       package_name || CASE WHEN EXISTS (
+           SELECT 1 FROM names AS other
+           JOIN counts AS observed ON observed.name_id = other.name_id
+           WHERE other.name = ranked.package_name AND other.kind_id <> ranked.kind_id
+             AND observed.date <= ranked.date
+       ) THEN CASE kind_id WHEN 0 THEN ' (formula)' ELSE ' (cask)' END ELSE '' END AS name,
+       count, package_name, kind_id
+FROM ranked
+ORDER BY count DESC, kind_id, package_name
 """
 
 
@@ -377,6 +405,18 @@ CLOUD_CLI_ALIASES = {
     "upsun/tap/platformsh-cli": "upsun/tap/upsun-cli",
 }
 
+LINTER_DESCRIPTION_PATTERN = (
+    r"(?i)\b(?:lint(?:s|ers?|ing)?|static[ -]+(?:code[ -]+)?"
+    r"(?:analysis|analy[sz]ers?)|pattern checkers?)\b"
+)
+SECURITY_SCANNER_FORMULAE = """
+    'semgrep', 'bandit', 'gosec',
+    'osv-scanner', 'grype', 'trivy', 'cargo-audit',
+    'gitleaks', 'trufflehog',
+    'cargo-deny',
+    'checkov', 'kics'
+"""
+
 
 CATEGORY_FILTERS = {
     "Code editors": r"""
@@ -430,11 +470,24 @@ CATEGORY_FILTERS = {
         description REGEXP '(?i)python package|python dependency|conda'
         OR name = 'pixi'
     """,
-    "Programming error checkers": r"""
-        (description REGEXP '(?i)\b(lint|linters?|linting|type checker)\b|\bstatic analysis\b.*\b(?:code|scripts?)\b'
-         AND description NOT REGEXP '(?i)\b(?:prose|markdown|yaml|toml|openapi|swagger|dockerfile|kubernetes|terraform|style|conventions|interface builder|sql)\b'
-         AND name NOT IN ('ast-grep', 'ktlint'))
-        OR name IN ('biome', 'eslint', 'flake8')
+    "Python type checkers": r"""
+        names.kind_id = 0 AND (
+            description REGEXP '(?i)(?=.*\bpython\b)(?=.*\btype[ -]+check(?:ers?|ing)\b)'
+            OR name = 'basedpyright'
+        )
+    """,
+    "Linters and static analysers": rf"""
+        names.kind_id = 0 AND (
+            name = 'biome'
+            OR (
+                description REGEXP '{LINTER_DESCRIPTION_PATTERN}'
+                AND description NOT REGEXP '(?i)\b(?:code search(?:ing)?|dependenc(?:y|ies)|dockerfile|filesystem|interface builder|kubernetes|markdown|openapi|prose|security (?:analysis|scan(?:ners?|ning)?)|sql|swagger|toml|type checkers?|vulnerabilit(?:y|ies)|yaml)\b'
+                AND name NOT IN ('ktlint', {SECURITY_SCANNER_FORMULAE})
+            )
+        )
+    """,
+    "Security and dependency scanners": f"""
+        names.kind_id = 0 AND name IN ({SECURITY_SCANNER_FORMULAE})
     """,
     "Terminal emulators": r"""
         (description REGEXP '(?i)terminal emulator' OR name IN ('warp', 'cmux', 'rex-app'))
@@ -499,45 +552,24 @@ def _cloud_platform_chart_data() -> DataFrame:
 # --- actual list of charts ---
 #
 
-def new_entries(dumps_dir: Path = DUMPS_DIR) -> DataFrame:
-    """Rank packages first observed in the latest complete analytics snapshot."""
-    paths_by_kind = {
-        kind: {
-            path.name.removesuffix(f"{kind.name}.zst"): path
-            for path in dumps_dir.glob(f"*{kind.name}.zst")
-        }
-        for kind in KIND_SPECS
-    }
-    complete_dates = set.intersection(*(set(paths) for paths in paths_by_kind.values()))
-    columns = ["date", "name", "count", "package_name", "kind_id"]
-    if len(complete_dates) < 2:
-        return pd.DataFrame(columns=columns)
+def new_entries() -> DataFrame:
+    """Rank packages first recorded in SQLite on the latest complete snapshot date."""
+    return pd.read_sql_query(QUERY_NEW_ENTRIES, conn)
 
-    latest = max(complete_dates)
-    candidates = []
-    kinds_by_name: dict[str, set[int]] = {}
-    for kind, paths in paths_by_kind.items():
-        seen = set()
-        for day, path in sorted(paths.items()):
-            if day > latest:
-                break
-            for kind_id, name, count in parse_items(read_dump(path), kind, 0):
-                kinds_by_name.setdefault(name, set()).add(kind_id)
-                if day == latest and name not in seen:
-                    candidates.append((kind_id, name, count))
-                seen.add(name)
 
-    ranked = sorted(candidates, key=lambda row: (-row[2], row[0], row[1]))[:10]
-    return pd.DataFrame([
-        (
-            latest,
-            f"{name} ({KIND_SPECS[kind_id].name})" if len(kinds_by_name[name]) > 1 else name,
-            count,
-            name,
-            kind_id,
+def formula_history(title: str) -> DataFrame:
+    """Read all stored counts for matching formulae."""
+    return pd.read_sql_query(
+        f"""
+        SELECT counts.date, names.name, counts.count, counts.name_id AS package_ids
+        FROM counts JOIN names ON names.name_id = counts.name_id
+        WHERE names.name_id IN (
+            SELECT name_id FROM names WHERE kind_id = 0 AND ({CATEGORY_FILTERS[title]})
         )
-        for kind_id, name, count in ranked
-    ], columns=columns)
+        ORDER BY counts.date, names.name
+        """,
+        conn,
+    )
 
 
 def get_chart_data() -> list[ChartData]:
@@ -561,7 +593,7 @@ def get_chart_data() -> list[ChartData]:
             title="New entries",
             chart_type=ChartType.BAR,
             df=new_entries(),
-            description="Packages that made their first appearance in our Homebrew analytics snapshots this week.",
+            description="Packages that reached the 500-install minimum for the first time in the recorded history.",
         )
     )
 
@@ -677,13 +709,30 @@ def get_chart_data() -> list[ChartData]:
         )
     )
 
-    # --- programming error checkers ---
     chart_data.append(
         ChartData(
-            title="Programming error checkers",
+            title="Linters and static analysers",
             chart_type=ChartType.LINE,
-            df=pd.read_sql_query(category_query("Programming error checkers"), conn),
-            description="Selected linters and type checkers that detect syntax, type and other likely programming errors without running the code.",
+            df=formula_history("Linters and static analysers"),
+            description="Tools that flag bugs and other issues in source code without running it.",
+        )
+    )
+
+    chart_data.append(
+        ChartData(
+            title="Python type checkers",
+            chart_type=ChartType.LINE,
+            df=formula_history("Python type checkers"),
+            description="Catch incompatible assignments, arguments and return values before running Python code.",
+        )
+    )
+
+    chart_data.append(
+        ChartData(
+            title="Security and dependency scanners",
+            chart_type=ChartType.LINE,
+            df=formula_history("Security and dependency scanners"),
+            description="Check for vulnerabilities, exposed secrets, dependency policy violations and configuration errors.",
         )
     )
 

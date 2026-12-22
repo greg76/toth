@@ -332,7 +332,8 @@
       {
         id: "verifying-code",
         title: "Verifying code",
-        charts: ["programming-error-checkers"]
+        legacyAnchor: "programming-error-checkers",
+        charts: ["linters-and-static-analysers", "python-type-checkers", "security-and-dependency-scanners"]
       }
     ];
     const THOUSAND = 1_000;
@@ -852,13 +853,14 @@
       return list;
     }
 
-    function createReportSection({ id, title }, charts, showIndexLink) {
+    function createReportSection({ id, title, legacyAnchor }, charts, showIndexLink) {
       const section = document.createElement("section");
       section.className = "report-section";
       section.id = id;
       section.tabIndex = -1;
 
       const header = document.createElement("header");
+      if (legacyAnchor) header.id = legacyAnchor;
       const heading = document.createElement("div");
       heading.className = "report-heading";
       const label = document.createElement("h2");

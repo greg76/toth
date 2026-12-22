@@ -1,13 +1,11 @@
-import json
 import sqlite3
 import unittest
-from pathlib import Path
-from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 import pandas as pd
 
 import charts
-from fetch import init_db, write_dump
+from fetch import KIND_SPECS, MIN_INSTALLS, init_db, load_name_map, store_snapshot
 
 
 class SqlCategoryTests(unittest.TestCase):
@@ -29,30 +27,35 @@ class SqlCategoryTests(unittest.TestCase):
             'SELECT name_id FROM names WHERE ' + charts.CATEGORY_FILTERS[title]
         )}
 
-    def test_new_entries_rank_first_appearances_from_unfiltered_history(self):
-        with TemporaryDirectory() as folder:
-            dumps = Path(folder)
+    def test_new_entries_rank_first_appearances_in_sqlite(self):
+        with patch.object(charts, 'conn', self.db):
+            name_map = {}
             snapshots = {
-                "20261108": {"formula": {"returning": 12, "older": 20}, "cask": {}},
+                "20261108": {"formula": {"returning": 512, "older": 20}, "cask": {}},
                 "20261115": {"formula": {"older": 99}, "cask": {}},
                 "20261122": {
-                    "formula": {"returning": 1200, "older": 800, "same": 69,
-                                **{f"extra-{i:02d}": 10 for i in range(10)}},
-                    "cask": {"same": 78, "owner/tap/new": 70},
+                    "formula": {"returning": 1200, "older": 800, "same": 569,
+                                **{f"extra-{i:02d}": 510 for i in range(10)}},
+                    "cask": {"same": 578, "owner/tap/new": 570},
                 },
+                "20261129": {"formula": {"incomplete": 4000}},
             }
             for day, sources in snapshots.items():
-                for kind, counts in sources.items():
-                    data = {"items": [{kind: name, "count": str(count)}
-                                      for name, count in counts.items()]}
-                    write_dump(dumps / f"{day}{kind}.zst", json.dumps(data))
+                for kind in KIND_SPECS:
+                    if kind.name not in sources:
+                        continue
+                    counts = sources[kind.name]
+                    data = {"total_count": sum(counts.values()), "items": [
+                        {kind.name: name, "count": str(count)} for name, count in counts.items()
+                    ]}
+                    name_map, _ = store_snapshot(self.db, day, data, kind, MIN_INSTALLS, name_map)
                 if day == "20261108":
-                    self.assertTrue(charts.new_entries(dumps).empty)
+                    self.assertTrue(charts.new_entries().empty)
 
-            rows = charts.new_entries(dumps)
+            rows = charts.new_entries()
             self.assertEqual(list(zip(rows.name, rows["count"])), [
-                ("same (cask)", 78), ("owner/tap/new", 70), ("same (formula)", 69),
-                *((f"extra-{i:02d}", 10) for i in range(7)),
+                ("older", 800), ("same (cask)", 578), ("owner/tap/new", 570),
+                ("same (formula)", 569), *((f"extra-{i:02d}", 510) for i in range(6)),
             ])
 
     def test_gainers_merge_versions_per_snapshot_and_keep_kinds_and_taps_separate(self):
@@ -75,6 +78,54 @@ class SqlCategoryTests(unittest.TestCase):
         names = {self.db.execute('SELECT name FROM names WHERE name_id = ?', (int(i),)).fetchone()[0]
                  for i in ids.split(',')}
         self.assertEqual(names, {'tool', 'tool@latest', 'tool@new'})
+
+    def test_linter_chart_shows_gaps_for_counts_filtered_during_ingestion(self):
+        self.package('ruff', 'Fast Python linter')
+        self.package('flake8', 'Lint your Python code for style and logical errors')
+        self.package('future-tool', 'Static code analyser for a new language')
+        self.package('biome', 'Toolchain of the web')
+        self.package('other/tap/ruff', None)
+        self.package('cargo-deny', 'Cargo plugin for linting your dependencies')
+        self.package('ktlint', 'Kotlin linter with built-in formatter')
+        self.package('future-types', 'Static analysis and type checker')
+        self.package('cask-only', 'Source code linter', kind=1)
+        with patch.object(charts, 'conn', self.db):
+            name_map = load_name_map(self.db)
+            for day, formulae in (
+                ('20261206', {'ruff': 1200, 'flake8': 592, 'other/tap/ruff': 512,
+                              'ktlint': 600, 'future-types': 588}),
+                ('20261213', {'ruff': 1300, 'flake8': 192, 'cargo-deny': 800, 'cask-only': 545}),
+                ('20261220', {'ruff': 1400, 'flake8': 520, 'future-tool': 524, 'biome': 582}),
+            ):
+                snapshot = {'total_count': sum(formulae.values()), 'items': [
+                    {'formula': name, 'count': str(count)} for name, count in formulae.items()
+                ]}
+                name_map, _ = store_snapshot(self.db, day, snapshot, KIND_SPECS[0], MIN_INSTALLS, name_map)
+            chart = charts.chartjs_record(charts.ChartData(
+                title='Linters and static analysers',
+                chart_type=charts.ChartType.LINE,
+                df=charts.formula_history('Linters and static analysers'),
+            ))
+
+        datasets = chart['config']['data']['datasets']
+        self.assertEqual({item['label']: item['data'] for item in datasets}, {
+            'ruff': [1200, 1300, 1400],
+            'flake8': [592, None, 520],
+            'future-tool': [None, None, 524],
+            'biome': [None, None, 582],
+        })
+        self.assertEqual(chart['packages']['flake8'][0]['name'], 'flake8')
+
+    def test_python_type_checkers_match_descriptions_and_the_basedpyright_exception(self):
+        selected = {
+            self.package('mypy', 'Optional static type checker for Python'),
+            self.package('future-checker', 'Python IDE with static type-checking'),
+            self.package('basedpyright', 'Pyright fork with various improvements'),
+        }
+        self.package('ruff', 'Fast Python linter')
+        self.package('rust-checker', 'Type checker for Rust')
+        self.package('cask-only', 'Python type checker', kind=1)
+        self.assertEqual(self.members('Python type checkers'), selected)
 
     def test_regex_lookarounds_boundaries_case_and_nulls(self):
         agent = self.package('agent', 'AI Coding Assistant')
@@ -224,20 +275,20 @@ class SqlCategoryTests(unittest.TestCase):
                        if item['label'] == 'intermittent')
         self.assertEqual(dataset['data'], [220, None])
 
-    def test_programming_error_checkers_exclude_other_kinds_of_tools(self):
+    def test_security_scanners_use_curated_formulae_and_stay_out_of_linter_chart(self):
         selected = {
-            self.package('future-tool', 'Fast linter for Python'),
-            self.package('future-types', 'Type checker for Rust'),
-            self.package('shellcheck', 'Static analysis and lint tool for shell scripts'),
-            self.package('golangci-lint', 'Fast linters runner for Go'),
-            *(self.package(name, None) for name in ('biome', 'eslint', 'flake8')),
+            self.package('bandit', 'Security-oriented static analyser for Python code'),
+            self.package('cargo-deny', 'Cargo plugin for linting your dependencies'),
+            self.package('trivy', 'Vulnerability scanner'),
+            self.package('gitleaks', None),
+            self.package('checkov', None),
         }
-        self.package('swiftlint', 'Tool to enforce Swift style and conventions')
-        self.package('yamllint', 'Linter for YAML files')
-        self.package('trivy', 'Vulnerability scanner')
-        self.package('ast-grep', 'Code searching, linting, rewriting')
-        self.package('ktlint', 'Kotlin linter with built-in formatter')
-        self.assertEqual(self.members('Programming error checkers'), selected)
+        linter = self.package('ruff', 'Fast linter for Python')
+        self.package('semgrep', 'Vulnerability scanner', kind=1)
+        self.package('other/tap/trivy', 'Vulnerability scanner')
+        self.package('new-scanner', 'Vulnerability scanner')
+        self.assertEqual(self.members('Security and dependency scanners'), selected)
+        self.assertEqual(self.members('Linters and static analysers'), {linter})
 
 if __name__ == '__main__':
     unittest.main()

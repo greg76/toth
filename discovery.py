@@ -11,23 +11,25 @@ from IPython.display import display
 from matplotlib.ticker import EngFormatter
 from pandas.core.frame import DataFrame
 
-from charts import category_query, conn
-from fetch import (
-    DUMPS_DIR,
-    KIND_SPECS,
-    KindSpec,
-    dump_path,
-    fetch_json,
-    metadata_index,
-    parse_num,
-    read_dump,
-)
+from charts import LINTER_DESCRIPTION_PATTERN, category_query, conn
+from fetch import KIND_SPECS, KindSpec, fetch_json, metadata_index
 
 
 @cache
 def current_catalog(kind: KindSpec) -> dict[str, list[dict]]:
     catalog = json.loads(fetch_json(f"https://formulae.brew.sh/api/{kind.name}.json"))
     return metadata_index(catalog, kind)
+
+
+def snapshot_counts(kind: KindSpec, date: str | None):
+    return conn.execute(
+        """
+        SELECT names.name, counts.count
+        FROM counts JOIN names ON names.name_id = counts.name_id
+        WHERE counts.kind_id = ? AND counts.date = ?
+        """,
+        (kind.kind_id, date),
+    )
 
 
 def top_trend(df: DataFrame, title: str | None = None, *, log_scale: bool = False) -> None:
@@ -96,6 +98,24 @@ df = pd.read_sql_query(query, conn)
 display(df)
 
 
+# %% linters and static analysers to review
+
+df_linter_candidates = pd.read_sql_query(
+    """
+    SELECT names.name, names.kind_id, names.description, names.homepage,
+           counts.count AS latest_installs
+    FROM names
+    LEFT JOIN counts ON counts.name_id = names.name_id
+                    AND counts.date = (SELECT MAX(date) FROM counts)
+    WHERE names.description REGEXP ?
+    ORDER BY latest_installs DESC, names.name, names.kind_id
+    """,
+    conn,
+    params=(LINTER_DESCRIPTION_PATTERN,),
+)
+display(df_linter_candidates)
+
+
 # %% top command-line email clients
 
 # Include known clients whose formula descriptions omit explicit terminal wording.
@@ -117,14 +137,12 @@ terminal_description = re.compile(
     r"\b(?:terminal|CLI|TUI|command[ -]line|text[ -]mode)\b", re.IGNORECASE
 )
 
-# Use the latest full rolling 30-day snapshot to include formulae below
-# SQLite's install-count cutoff.
 formula_kind = next(kind for kind in KIND_SPECS if kind.name == "formula")
-latest_formula_dump = max(DUMPS_DIR.glob("*formula.zst"))
+latest_formula_date = conn.execute("SELECT MAX(date) FROM counts WHERE kind_id = 0").fetchone()[0]
 formula_packages = current_catalog(formula_kind)
 email_records = []
-for item in read_dump(latest_formula_dump)["items"]:
-    matches = formula_packages.get(item[formula_kind.name], [])
+for observed_name, count in snapshot_counts(formula_kind, latest_formula_date):
+    matches = formula_packages.get(observed_name, [])
     if len(matches) != 1 or matches[0].get("disabled") is not False:
         continue
     formula = matches[0]
@@ -135,7 +153,7 @@ for item in read_dump(latest_formula_dump)["items"]:
         and terminal_description.search(description)
     ):
         email_records.append(
-            (name, description, formula.get("homepage") or "", parse_num(item["count"]))
+            (name, description, formula.get("homepage") or "", count)
         )
 
 email_columns = ["name", "description", "homepage"]
@@ -173,8 +191,7 @@ static_site_pattern = re.compile(
 )
 
 # Search the current catalogs so new packages can appear before their first
-# archived count. Sum the full rolling snapshots, including counts below the
-# SQLite cutoff. The windows overlap, so the sum is for ranking.
+# archived count. The windows overlap, so the sum is for ranking.
 static_site_records = []
 for kind in KIND_SPECS:
     packages = current_catalog(kind)
@@ -191,14 +208,21 @@ for kind in KIND_SPECS:
             candidates[name] = (description, package.get("homepage") or "")
 
     totals = {}
-    for path in DUMPS_DIR.glob(f"*{kind.name}.zst"):
-        for item in read_dump(path)["items"]:
-            matches = packages.get(item[kind.name], [])
-            if len(matches) != 1:
-                continue
-            name = matches[0][identity]
-            if name in candidates:
-                totals[name] = totals.get(name, 0) + parse_num(item["count"])
+    for observed_name, count in conn.execute(
+        """
+        SELECT names.name, SUM(counts.count)
+        FROM names JOIN counts ON counts.name_id = names.name_id
+        WHERE names.kind_id = ?
+        GROUP BY names.name_id
+        """,
+        (kind.kind_id,),
+    ):
+        matches = packages.get(observed_name, [])
+        if len(matches) != 1:
+            continue
+        name = matches[0][identity]
+        if name in candidates:
+            totals[name] = totals.get(name, 0) + count
 
     for name, (description, homepage) in candidates.items():
         static_site_records.append((name, description, homepage, kind.name, totals.get(name)))
@@ -233,20 +257,16 @@ game_description = re.compile(
     re.IGNORECASE,
 )
 
-# Use a shared date and read the full archives, which retain counts below
-# SQLite's cutoff. Check current availability against both official catalogs.
-game_snapshot_dates = [
-    {path.stem.removesuffix(kind.name) for path in DUMPS_DIR.glob(f"*{kind.name}.zst")}
-    for kind in KIND_SPECS
-]
-latest_game_date = max(set.intersection(*game_snapshot_dates))
+# Use a shared snapshot date and check availability against both official catalogs.
+latest_game_date = conn.execute(
+    "SELECT MAX(date) FROM totals WHERE formula_total IS NOT NULL AND cask_total IS NOT NULL"
+).fetchone()[0]
 game_records = []
 for kind in KIND_SPECS:
     packages = current_catalog(kind)
-    snapshot = read_dump(dump_path(DUMPS_DIR, latest_game_date, kind.name))
     identity = "token" if kind.name == "cask" else "name"
-    for item in snapshot["items"]:
-        matches = packages.get(item[kind.name], [])
+    for observed_name, count in snapshot_counts(kind, latest_game_date):
+        matches = packages.get(observed_name, [])
         if len(matches) != 1 or matches[0].get("disabled") is not False:
             continue
         package = matches[0]
@@ -260,7 +280,7 @@ for kind in KIND_SPECS:
                     description,
                     package.get("homepage") or "",
                     latest_game_date,
-                    parse_num(item["count"]),
+                    count,
                 )
             )
 
@@ -333,18 +353,14 @@ display(df_git_packages)
 
 # %% top 25 formulae matching resource and monitoring descriptions
 
-# Use the full 30-day snapshot to include formulae below SQLite's cutoff.
 monitor_subject = re.compile(
     r"\b(?:resources?|apple silicon|perf(?:ormance)?|process(?:es)?|activity)\b",
     re.IGNORECASE,
 )
 monitor_tool = re.compile(r"\b(?:monitors?|viewers?)\b", re.IGNORECASE)
-monitor_formula_kind = next(kind for kind in KIND_SPECS if kind.name == "formula")
-monitor_snapshot = read_dump(max(DUMPS_DIR.glob("*formula.zst")))
-monitor_catalog = current_catalog(monitor_formula_kind)
 monitor_records = []
-for item in monitor_snapshot["items"]:
-    matches = monitor_catalog.get(item[monitor_formula_kind.name], [])
+for observed_name, count in snapshot_counts(formula_kind, latest_formula_date):
+    matches = formula_packages.get(observed_name, [])
     if len(matches) != 1 or matches[0].get("disabled") is not False:
         continue
     formula = matches[0]
@@ -354,7 +370,7 @@ for item in monitor_snapshot["items"]:
         and monitor_subject.search(description)
         and monitor_tool.search(description)
     ):
-        monitor_records.append((formula["name"], description, parse_num(item["count"])))
+        monitor_records.append((formula["name"], description, count))
 
 df_monitor_formulae = (
     pd.DataFrame(monitor_records, columns=["name", "description", "count"])
@@ -367,19 +383,26 @@ df_monitor_formulae = (
 display(df_monitor_formulae)
 
 monitor_top_names = set(df_monitor_formulae.head(10)["name"])
-monitor_history = []
-if monitor_top_names:
-    for path in sorted(DUMPS_DIR.glob("*formula.zst")):
-        date = path.stem.removesuffix(monitor_formula_kind.name)
-        for item in read_dump(path)["items"]:
-            matches = monitor_catalog.get(item[monitor_formula_kind.name], [])
-            if len(matches) != 1 or matches[0]["name"] not in monitor_top_names:
-                continue
-            monitor_history.append((date, matches[0]["name"], parse_num(item["count"])))
-
-if monitor_history:
+monitor_aliases = {
+    alias: matches[0]["name"] for alias, matches in formula_packages.items()
+    if len(matches) == 1 and matches[0]["name"] in monitor_top_names
+}
+if monitor_aliases:
+    placeholders = ', '.join('?' for _ in monitor_aliases)
+    monitor_history = conn.execute(
+        f"""
+        SELECT counts.date, names.name, counts.count
+        FROM names JOIN counts ON counts.name_id = names.name_id
+        WHERE names.kind_id = 0 AND names.name IN ({placeholders})
+        ORDER BY counts.date
+        """,
+        tuple(monitor_aliases),
+    )
     df_monitor_history = (
-        pd.DataFrame(monitor_history, columns=["date", "name", "count"])
+        pd.DataFrame(
+            [(date, monitor_aliases[name], count) for date, name, count in monitor_history],
+            columns=["date", "name", "count"],
+        )
         .groupby(["date", "name"], as_index=False)
         .sum()
     )
