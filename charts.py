@@ -439,7 +439,7 @@ CATEGORY_FILTERS = {
         ((description REGEXP '(?i)^(?!.*(?:operator|cod(e|ing)|IDE|scanner|orchestrator|command|container|manage(r)?)).*\bai (agent|assistant)\b'
           OR description REGEXP '(?i)agent runtime')
          AND name <> 'google-gemini' AND name NOT LIKE '%coding%' AND name NOT LIKE '%code%')
-        OR name IN ('pi-roam')
+        OR name IN ('pi-roam', 'perplexity')
     """,
     "LLM runners": r"""
         (description REGEXP '(?i)^(?!.*(?:token|dictation)).*LLM.*'
